@@ -76,13 +76,13 @@
    "2026/11": {
     "etag": "W/\"d11a6f8b79c1ff32f6cd3cf9f9b092b3\"",
     "last_modified": "Wednesday, 02-Dec-2026 06:57:36 GMT+0000",
-    "fetched_at": "2026-12-02T06:57:36Z",
-    "complete": false
+    "fetched_at": "2026-12-03T11:39:25Z",
+    "complete": true
    },
    "2026/12": {
-    "etag": "W/\"d9d16153da0ed3042a55edef68815c9e\"",
-    "last_modified": "Wednesday, 02-Dec-2026 02:05:15 GMT+0000",
-    "fetched_at": "2026-12-02T06:57:37Z",
+    "etag": "W/\"a3a9534b4779a92e818f0a0159b0c40b\"",
+    "last_modified": "Thursday, 03-Dec-2026 09:04:20 GMT+0000",
+    "fetched_at": "2026-12-03T11:39:25Z",
     "complete": false
    }
   }
