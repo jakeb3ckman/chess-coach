@@ -1,0 +1,1 @@
+{"format":1,"engine":{"name":"Stockfish 19","threads":1,"hash_mb":16,"nodes":2000000},"after":{"12":[7,27,"c6b4 e1g1"],"14":[-129,23,"c6d4 e1g1"],"26":[-20,20,"d7b5 e2e3"],"32":[267,21,"d8e8 f2f3 e5a5 a2a3 a5b5 b2b3 d7f5 c1b2 e8e5 e3c3"],"34":[-792,24,"b5d5 c2c4 d5c5 e3d3 d8e7 h1e1 g8f8 e1e3 c5c4 d3c4"]},"secs":16.52}
