@@ -431,3 +431,6 @@ Since 2026-11-14 you played 128 bullet games, 11 blitz and no rapid, so only bul
 - Honest numbers can be discouraging: today nothing is clearly better. With 128 bullet games the interval on blunders per 100 moves is about ±2.5, so a smaller change can't be seen yet.
 - "Before" is every earlier game in that time control, not a matched period.
 
+### 2.6.1: week by week (2026-12-10)
+
+A "Week by week" table under "Month by month": the last 8 calendar weeks (Monday to Sunday), per time control, with the same three columns. I chose 8 weeks so the table reaches back past the training start for a while. Games are always shown; the two move columns are filled in from 500 moves that week and "Vs rating" from 50 games, the same standards as the Insights lines. Today 4 of the 8 bullet weeks are filled in; the weeks with 18 to 32 games say "too few". Tested: pipeline suite 76 passed, app suite 43 passed, the table checked in the browser at 393×852 on real data.

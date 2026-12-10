@@ -58,6 +58,15 @@ def test_progress_splits_games_at_the_start_date_in_local_time_and_per_time_cont
     # Months: filled in only from 50 games.
     assert [(m["month"], m["games"], m["enough"]) for m in bullet["months"]] == [("2026-10", 120, True), ("2026-11", 61, True)]
     assert blitz["months"] == [{"month": "2026-11", "games": 5, "enough": False, "blunders": None, "lost": None, "vs_rating": None}]
+    # Weeks: the last 8 calendar weeks (Monday first) up to the latest game, gaps included.
+    wk = bullet["weeks"]
+    assert [w["week"] for w in wk] == ["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09",
+                                       "2026-11-16", "2026-11-23"]
+    assert sum(w["games"] for w in wk) == sum(1 for g in games if g["tc"] == "bullet" and "2026-10-05" <= g["end"].date().isoformat() <= "2026-11-29")
+    assert wk[4] == {"week": "2026-11-02", "games": 0, "moves": 0, "blunders": None, "lost": None, "vs_rating": None}
+    # 2026-11-23..29: 4 games a day = 28 games, 560 moves: the move rates are filled in (500+ moves), the rating score is not (under 50 games).
+    assert (wk[7]["games"], wk[7]["moves"], wk[7]["blunders"], wk[7]["lost"], wk[7]["vs_rating"]) == (28, 560, 5.0, 1.0, None)
+    assert blitz["weeks"][6]["games"] == 5 and blitz["weeks"][6]["blunders"] is None
     assert "_day" not in games[0]  # the game records are left as they were
 
 

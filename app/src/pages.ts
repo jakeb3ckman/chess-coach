@@ -7,7 +7,7 @@ import { allEvents } from './db.ts';
 import { dayKey } from './day.ts';
 import { sanOf } from './chessutil.ts';
 import {
-  changeText, defaultTc, firstTrained, fmt, MEASURES, signed, trainedInGames, TYPE_NAMES, VERDICT,
+  changeText, defaultTc, firstTrained, fmt, MEASURES, signed, trainedInGames, TYPE_NAMES, VERDICT, weekLabel,
   type Cmp, type ProgressData, type Reach, type TcProgress,
 } from './progress.ts';
 import type { AppCard } from './types.ts';
@@ -526,6 +526,10 @@ function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGam
     <div class="fact"><h4>Month by month</h4>
       <table><thead><tr><th>Month</th><th>Games</th><th>Blunders /100 moves</th><th>Win% lost /move</th><th>Vs rating</th></tr></thead><tbody>${t.months.map(monthRow).join('')}</tbody></table>
       <p class="samp">The last ${t.months.length} months with ${t.tc} games. A month is filled in from ${p.min.games} games. No intervals here: single months move by chance.</p></div>
+    ${t.weeks?.length ? `<div class="fact"><h4>Week by week</h4>
+      <table><thead><tr><th>Week</th><th>Games</th><th>Blunders /100 moves</th><th>Win% lost /move</th><th>Vs rating</th></tr></thead><tbody>${t.weeks.map((w) => `<tr><td>${weekLabel(w.week)}</td><td>${w.games}</td>
+        <td>${w.blunders !== null ? fmt(w.blunders) : w.games ? 'too few' : ''}</td><td>${w.lost !== null ? fmt(w.lost, 2) : ''}</td><td>${w.vs_rating !== null ? signed(w.vs_rating) : ''}</td></tr>`).join('')}</tbody></table>
+      <p class="samp">The last ${t.weeks.length} weeks, Monday to Sunday; the newest week is still running. The two move columns are filled in from ${p.min.moves} moves that week, “Vs rating” from ${p.min.games} games. No intervals here: single weeks move by chance even more than months.</p></div>` : ''}
     <h3>Positions you trained, in your games</h3>
     ${trainedHtml}
     <h3>By opening</h3>

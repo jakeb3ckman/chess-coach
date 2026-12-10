@@ -10,9 +10,10 @@ export type Verdict = 'better' | 'worse' | 'unclear' | 'few';
 export interface Side { v: number | null; x: number; n: number; games: number }
 export interface Cmp { id: string; before: Side; since: Side; verdict: Verdict; diff?: number; lo?: number; hi?: number }
 export interface Month { month: string; games: number; enough: boolean; blunders: number | null; lost: number | null; vs_rating: number | null }
+export interface Week { week: string; games: number; moves: number; blunders: number | null; lost: number | null; vs_rating: number | null }
 export interface TcProgress {
   tc: 'bullet' | 'blitz' | 'rapid'; before_games: number; since_games: number; enough: boolean;
-  measures: Cmp[]; stages: Cmp[]; types: Cmp[]; months: Month[];
+  measures: Cmp[]; stages: Cmp[]; types: Cmp[]; months: Month[]; weeks?: Week[];
 }
 export interface ProgressData {
   start: string; updated: string | null; games: number; games_since: number; games_7d: number;
@@ -100,4 +101,13 @@ export function trainedInGames(cards: Iterable<AppCard>, first: Map<string, stri
   }
   out.rows.sort((a, b) => b.after.n - a.after.n || (a.card.id < b.card.id ? -1 : 1));
   return out;
+}
+
+/** "Dec 7–13" for the week starting on that Monday (ISO date). */
+export function weekLabel(monday: string): string {
+  const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const [y, m, d] = monday.split('-').map(Number);
+  const a = new Date(Date.UTC(y, m - 1, d));
+  const b = new Date(Date.UTC(y, m - 1, d + 6));
+  return `${M[a.getUTCMonth()]} ${a.getUTCDate()}–${b.getUTCMonth() === a.getUTCMonth() ? '' : M[b.getUTCMonth()] + ' '}${b.getUTCDate()}`;
 }

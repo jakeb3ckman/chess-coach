@@ -11,6 +11,7 @@ For each time control, games before the training start date (settings
   stages     blunders per 100 moves by move number
   types      blunders of each tagged type per 100 games
   months     the last months, one row each
+  weeks      the last 8 calendar weeks, one row each
 Same standards as the Insights lines: a comparison is made only with at least
 MIN_GAMES games since the start (and MIN_MOVES moves or MIN_EVENTS winning
 games where the measure is a rate of those); it is called better or worse only
@@ -33,6 +34,7 @@ TCS = ("bullet", "blitz", "rapid")
 STAGES = [("1-10", 1, 10), ("11-20", 11, 20), ("21-30", 21, 30), ("31+", 31, 10_000)]
 TYPES = ["hung piece", "loses material", "missed winning capture", "mate", "allowed mate", "thrown win"]
 MONTHS = 6
+WEEKS = 8             # week by week: the last 8 calendar weeks (Monday to Sunday, local time)
 SEED = 20261210
 SCORE = {"win": 1.0, "draw": 0.5, "loss": 0.0}
 
@@ -163,8 +165,27 @@ def build_progress(games: list[dict], mistakes: list[dict], settings: dict) -> d
                            "blunders": round(100 * _pooled(bl), 1) if enough else None,
                            "lost": round(_pooled(_lost(mg)), 2) if enough else None,
                            "vs_rating": round(100 * _pooled(rs), 1) if enough and rs else None})
+        # Week by week: every one of the last WEEKS calendar weeks up to the latest
+        # game of any time control, so a week without games shows as a gap. The
+        # two move rates are filled in from MIN_MOVES moves, the score against
+        # the rating from MIN_GAMES games (the Insights standards).
+        by_week = defaultdict(list)
+        for g in gs:
+            d = day(g)
+            by_week[(d - timedelta(days=d.weekday())).isoformat()].append(g)
+        weeks = []
+        monday = latest - timedelta(days=latest.weekday())
+        for k in range(WEEKS - 1, -1, -1):
+            wk = (monday - timedelta(days=7 * k)).isoformat()
+            wg = by_week.get(wk, [])
+            bl, rs = _blunders(wg), _resid(wg)
+            n_moves = int(sum(x[1] for x in bl))
+            weeks.append({"week": wk, "games": len(wg), "moves": n_moves,
+                          "blunders": round(100 * _pooled(bl), 1) if n_moves >= I.MIN_MOVES else None,
+                          "lost": round(_pooled(_lost(wg)), 2) if n_moves >= I.MIN_MOVES else None,
+                          "vs_rating": round(100 * _pooled(rs), 1) if len(rs) >= I.MIN_GAMES else None})
         out["tcs"].append({"tc": tc, "before_games": len(b), "since_games": len(s), "enough": ok,
-                           "measures": measures, "stages": stages, "types": types, "months": months})
+                           "measures": measures, "stages": stages, "types": types, "months": months, "weeks": weeks})
     for g in games:
         for k in ("_day", "_kind", "_peak"):
             del g[k]

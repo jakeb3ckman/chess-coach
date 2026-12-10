@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { changeText, defaultTc, firstTrained, trainedInGames, type Cmp, type ProgressData } from '../src/progress.ts';
+import { changeText, defaultTc, firstTrained, trainedInGames, weekLabel, type Cmp, type ProgressData } from '../src/progress.ts';
 import type { AppCard, CardsFile, ReviewEventV1, ReviewEventV2 } from '../src/types.ts';
 
 const sample = JSON.parse(readFileSync(new URL('./fixtures/cards-sample.json', import.meta.url), 'utf8')) as CardsFile;
@@ -51,4 +51,10 @@ test('the screen opens on the time control with the most games since the start',
   const p = { tcs: [tc('bullet', 3, 900), tc('blitz', 11, 100), tc('rapid', 0, 2000)] } as unknown as ProgressData;
   assert.equal(defaultTc(p), 'blitz');
   assert.equal(defaultTc({ tcs: [] } as unknown as ProgressData), null);
+});
+
+test('week labels: Monday to Sunday, across a month or year end', () => {
+  assert.equal(weekLabel('2026-12-07'), 'Dec 7–13');
+  assert.equal(weekLabel('2026-11-30'), 'Nov 30–Dec 6');
+  assert.equal(weekLabel('2026-12-28'), 'Dec 28–Jan 3');
 });
