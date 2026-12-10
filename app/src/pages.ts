@@ -7,7 +7,7 @@ import { allEvents } from './db.ts';
 import { dayKey } from './day.ts';
 import { sanOf } from './chessutil.ts';
 import {
-  changeText, defaultTc, firstTrained, fmt, MEASURES, signed, trainedInGames, TYPE_NAMES, VERDICT, weekLabel,
+  arrow, changeText, defaultTc, firstTrained, fmt, MEASURES, signed, trainedInGames, TYPE_NAMES, VERDICT, weekLabel,
   type Cmp, type ProgressData, type Reach, type TcProgress,
 } from './progress.ts';
 import type { AppCard } from './types.ts';
@@ -463,6 +463,11 @@ function verdictBadge(c: Cmp): string {
   return `<span class="badge v-${c.verdict}">${VERDICT[c.verdict]}</span>`;
 }
 
+function arrowHtml(c: Cmp, big = false): string {
+  const a = arrow(c);
+  return `<span class="arw v-${c.verdict}${big ? ' big' : ''}" role="img" aria-label="${a.label}">${a.glyph}</span>`;
+}
+
 function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGames>) {
   const t = p.tcs.find((x) => x.tc === progressTc) ?? p.tcs[0];
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -478,7 +483,8 @@ function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGam
     const val = (v: number | null) => (c.id === 'vs_rating' && v !== null ? signed(v, nd) : fmt(v, nd)) + pc;
     return `<div class="fact pm">
       <h4>${m.title} ${verdictBadge(c)}</h4>
-      <p class="big2">${val(c.before.v)} <span class="arrow">→</span> <b>${c.since.n ? val(c.since.v) : '–'}</b></p>
+      <div class="pmrow">${arrowHtml(c, true)}
+        <p class="big2"><span class="lab">before</span> ${val(c.before.v)} <span class="lab">since</span> <b>${c.since.n ? val(c.since.v) : '–'}</b></p></div>
       <p class="samp">Before: ${count(c.before, m, c.id)}. Since: ${c.since.n ? count(c.since, m, c.id) : 'no games'}.</p>
       ${change ? `<p class="samp">Change ${change}.</p>` : ''}
       <p class="det">${m.what}</p>
@@ -487,7 +493,7 @@ function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGam
   const cmpRow = (name: string, c: Cmp) => `<tr><td>${esc(name)}</td>
     <td>${fmt(c.before.v)}<span class="k"> (${c.before.x.toLocaleString()}/${c.before.n.toLocaleString()})</span></td>
     <td>${fmt(c.since.v)}<span class="k"> (${c.since.x.toLocaleString()}/${c.since.n.toLocaleString()})</span></td>
-    <td class="v-${c.verdict}">${c.verdict === 'few' ? 'too few' : VERDICT[c.verdict].toLowerCase()}${c.diff !== undefined && c.verdict !== 'few' ? `<span class="k"> ${changeText(c).replace('95% interval ', '')}</span>` : ''}</td></tr>`;
+    <td class="v-${c.verdict}">${arrowHtml(c)} ${c.verdict === 'few' ? 'too few' : VERDICT[c.verdict].toLowerCase()}${c.diff !== undefined && c.verdict !== 'few' ? `<span class="k"> ${changeText(c).replace('95% interval ', '')}</span>` : ''}</td></tr>`;
   const reach = (r: Reach) => (r.n ? `right move ${r.right}, old move ${r.old}, another move ${r.other} of ${plural(r.n, 'game')}` : 'not reached');
   const share = (r: Reach) => (r.n >= p.min.events ? ` (${Math.round((100 * r.right) / r.n)}% right)` : '');
   const trainedHtml = trained.cards === 0
@@ -516,6 +522,10 @@ function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGam
       “Better” or “worse” is said only when the 95% interval of the change leaves out zero (whole games resampled); with this many lines, about 1 in 20 does so by chance.</p>
     ${t.enough ? `<p class="tally">${(['better', 'worse', 'unclear', 'few'] as const).map((v) => [v, all.filter((c) => c.verdict === v).length] as const)
       .filter(([, n]) => n).map(([v, n]) => `<span class="badge v-${v}">${n} ${VERDICT[v].toLowerCase()}</span>`).join(' ')}</p>` : ''}
+    <p class="legend"><span><span class="arw v-better">↓</span><span class="arw v-better">↑</span> clearly better</span>
+      <span><span class="arw v-worse">↓</span><span class="arw v-worse">↑</span> clearly worse</span>
+      <span><span class="arw v-unclear">→</span> no clear change</span><span><span class="arw v-few">–</span> not enough games</span></p>
+    <p class="muted small">An arrow points the way the number moved; the colour says whether that is good. For blunders, down is good.</p>
     ${t.measures.map(measure).join('')}
     <div class="fact"><h4>Blunders per 100 moves, by stage of the game</h4>
       <table class="cmp"><thead><tr><th>Moves</th><th>Before</th><th>Since</th><th>Change</th></tr></thead><tbody>${t.stages.map((c) => cmpRow(c.id.replace('-', '–'), c)).join('')}</tbody></table>

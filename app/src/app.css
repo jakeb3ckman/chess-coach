@@ -239,3 +239,16 @@ td.v-unclear, td.v-few { color: var(--muted); }
 .tally .badge { font-size: 13px; padding: 3px 9px; margin: 0 4px 4px 0; }
 .fact table.cmp td:first-child { white-space: normal; }
 .fact table.cmp .k { display: block; white-space: nowrap; }
+/* Progress arrows (2.6.2) */
+.arw { display: inline-block; font-weight: 700; width: 1.1em; text-align: center; }
+.arw.v-better { color: #8fd05f; }
+.arw.v-worse { color: #ef6b61; }
+.arw.v-unclear, .arw.v-few { color: var(--muted); }
+.arw.big { flex: none; width: 44px; height: 44px; line-height: 44px; font-size: 26px; border-radius: 10px; background: var(--bg); }
+.arw.big.v-better { background: #2c4a22; }
+.arw.big.v-worse { background: #532723; }
+.pmrow { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.pmrow .big2 { margin: 0; }
+.fact .big2 .lab { font-size: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin: 4px 0; }
+.fact table.cmp td:last-child .arw { width: auto; margin-right: 2px; }

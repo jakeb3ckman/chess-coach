@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { changeText, defaultTc, firstTrained, trainedInGames, weekLabel, type Cmp, type ProgressData } from '../src/progress.ts';
+import { arrow, changeText, defaultTc, firstTrained, trainedInGames, weekLabel, type Cmp, type ProgressData } from '../src/progress.ts';
 import type { AppCard, CardsFile, ReviewEventV1, ReviewEventV2 } from '../src/types.ts';
 
 const sample = JSON.parse(readFileSync(new URL('./fixtures/cards-sample.json', import.meta.url), 'utf8')) as CardsFile;
@@ -57,4 +57,16 @@ test('week labels: Monday to Sunday, across a month or year end', () => {
   assert.equal(weekLabel('2026-12-07'), 'Dec 7–13');
   assert.equal(weekLabel('2026-11-30'), 'Nov 30–Dec 6');
   assert.equal(weekLabel('2026-12-28'), 'Dec 28–Jan 3');
+});
+
+test('arrows: up or down only for a clear change; sideways for no clear change; a dash for too few games', () => {
+  const side = { v: 1, x: 1, n: 1, games: 1 };
+  const c = (verdict: Cmp['verdict'], diff?: number): Cmp => ({ id: 'blunders', before: side, since: side, verdict, diff, lo: 0, hi: 0 });
+  assert.equal(arrow(c('better', -2.1)).glyph, '↓'); // fewer blunders
+  assert.equal(arrow(c('better', 4.0)).glyph, '↑'); // more winning games won
+  assert.equal(arrow(c('worse', 9.0)).glyph, '↑');
+  assert.equal(arrow(c('worse', -8.0)).glyph, '↓');
+  assert.equal(arrow(c('unclear', 0.4)).glyph, '→'); // the number moved, but not clearly
+  assert.equal(arrow(c('few')).glyph, '–');
+  assert.equal(arrow(c('worse', 9.0)).label, 'Worse: up');
 });

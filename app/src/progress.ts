@@ -111,3 +111,14 @@ export function weekLabel(monday: string): string {
   const b = new Date(Date.UTC(y, m - 1, d + 6));
   return `${M[a.getUTCMonth()]} ${a.getUTCDate()}–${b.getUTCMonth() === a.getUTCMonth() ? '' : M[b.getUTCMonth()] + ' '}${b.getUTCDate()}`;
 }
+
+/**
+ * The arrow for a comparison. It points the way the number moved, and only when
+ * the change is clear: up or down for Better/Worse (the colour says which),
+ * sideways for "no clear change", a dash when there aren't enough games.
+ */
+export function arrow(c: Cmp): { glyph: string; label: string } {
+  if (c.verdict === 'few') return { glyph: '–', label: VERDICT.few };
+  if (c.verdict === 'unclear' || !c.diff) return { glyph: '→', label: VERDICT[c.verdict] };
+  return { glyph: c.diff > 0 ? '↑' : '↓', label: `${VERDICT[c.verdict]}: ${c.diff > 0 ? 'up' : 'down'}` };
+}

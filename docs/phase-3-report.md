@@ -434,3 +434,7 @@ Since 2026-11-14 you played 128 bullet games, 11 blitz and no rapid, so only bul
 ### 2.6.1: week by week (2026-12-10)
 
 A "Week by week" table under "Month by month": the last 8 calendar weeks (Monday to Sunday), per time control, with the same three columns. I chose 8 weeks so the table reaches back past the training start for a while. Games are always shown; the two move columns are filled in from 500 moves that week and "Vs rating" from 50 games, the same standards as the Insights lines. Today 4 of the 8 bullet weeks are filled in; the weeks with 18 to 32 games say "too few". Tested: pipeline suite 76 passed, app suite 43 passed, the table checked in the browser at 393×852 on real data.
+
+### 2.6.2: arrows (2026-12-10)
+
+Every before/since comparison on the Progress screen now has an arrow: on the five measure cards (a large one beside the numbers), in the stage and kind tables, with a legend above. The arrow points the way the number moved and only when the change is clear: green for better, red for worse. "No clear change" gets a sideways arrow and "not enough games" a dash. The month and week tables have no arrows, because single months and weeks are not tested against chance. Tested: app suite 44 passed; checked in the browser at 393×852 on real data.
