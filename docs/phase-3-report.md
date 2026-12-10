@@ -381,3 +381,53 @@ Your saved set and reviews were never affected.
   Node has no browser here, and installing a browser library for tests was blocked, so these tests run chessground as a stand-in with the same two rules. The last test reads chessground's installed code, so it fails if a chessground update changes either rule.
 
 **Not tested:** on your iPhone.
+
+## 14. Sets of 10 and the Progress screen (version 2.6.0, 2026-12-10)
+
+### What changed
+
+1. **Sets of 10.** The 59 on your screen was not new cards piling up: it was every review that had come due while you were away, plus 10 new cards, all put into one set. Now a set is at most 10 cards. Reviews come first, longest overdue first; new cards only fill the places left. Nothing is added until you tap **Start another set**, and the Set complete screen says how many reviews are still waiting.
+2. **Progress screen** (Menu → Progress, and a button on the Set complete screen). Rebuilt every night with your new games.
+   - Top line: date of your latest game, games in the last 7 days, games since 2026-11-14.
+   - Rating lines (moved here from Openings).
+   - Per time control, before against since 2026-11-14: blunders per 100 moves, Win% lost per move, score against your rating, winning games won, winning games lost on time; blunders by stage of the game; kinds of blunder; month by month.
+   - Positions you trained, in your games: counted on the device from your review log.
+   - A link to the per-opening progress that was already on the Openings screen.
+3. Your reviews and sync are untouched: no database change, no event-format change, no new engine work. Cards gained one published field, `seen` (dates and moves from your games, nothing about reviews).
+
+### What the numbers say today (3,366 games, latest 2026-12-09)
+
+Since 2026-11-14 you played 128 bullet games, 11 blitz and no rapid, so only bullet can be compared yet.
+
+| Bullet | Before (1,331 games) | Since (128 games) | Change (95% interval) | Verdict |
+|---|---|---|---|---|
+| Blunders per 100 moves | 18.0 | 18.4 | +0.4 (−2.1 to +2.9) | no clear change |
+| Win% lost per move | 8.75 | 8.80 | +0.04 (−1.01 to +1.15) | no clear change |
+| Score against rating | +0.5 | −4.7 | −5.2 (−14.1 to +4.1) | no clear change |
+| Winning games won | 58.6% (409/698) | 50.6% (43/85) | −8.0 (−19.5 to +3.0) | no clear change |
+| Winning games lost on time | 13.3% (93/698) | 22.4% (19/85) | +9.0 (+0.2 to +19.2) | worse |
+
+- Stages: moves 1–10 no clear change (11.8 → 12.1); later stages have under 500 moves since the start.
+- Kinds of blunder: none clearly changed.
+- The one "worse" line barely leaves out zero (+0.2), and with 12 bullet lines compared, one doing so by chance is not unusual. It points the same way as the earlier clock lines on bullet games lost on time.
+- Blitz needs 39 more games, rapid 50.
+- Position recurrence: 83 cards (56 opening cards, 27 tactics cards) have a position that came up in more than one game, 848 games in all, 32 of them since 2026-11-14. Tactics positions rarely repeat exactly, so this line is mostly about opening cards.
+
+### What I tested
+
+- Pipeline suite: 76 passed (4 new: the before/since split in New York time, the sample rules, verdicts only when the interval leaves out zero, winning-game shares, blunder kinds, and the `seen` lists).
+- App suite: 42 passed (5 new: a pile of 34 due reviews comes as 10, 10, 10, then 4 reviews + 6 new cards; first-trained day; trained positions before/after; wording), typecheck clean.
+- Full local build on the current data: 3,366 games, 2,623 tactics cards, 56 leak cards, 20 s.
+- In the browser at 393×852, on a test device with 34 reviews restored from a backup file dated 2026-11-20 to 24: the first set had 10 cards (not 34); Set complete said "Another set: 10 reviews due now. 14 more reviews are due after that"; Start another set gave 10 more reviews. The Progress screen rendered for bullet and blitz with no sideways scroll and no console errors; the link to Openings and Back worked.
+
+### What I couldn't test
+
+- On your iPhone with your real reviews. "Positions you trained" was checked only with test reviews.
+- A set of more than 10 that you already started today under 2.5.2 stays as it is until 4 a.m.; sets of 10 start with the next one.
+
+### Things I'd flag
+
+- A backlog of reviews now clears 10 at a time, and no new cards come until it is gone. That is the usual advice for spaced repetition, and it is what you asked for, but it means a long gap leads to several review-only sets.
+- Honest numbers can be discouraging: today nothing is clearly better. With 128 bullet games the interval on blunders per 100 moves is about ±2.5, so a smaller change can't be seen yet.
+- "Before" is every earlier game in that time control, not a matched period.
+

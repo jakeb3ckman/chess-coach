@@ -9,8 +9,8 @@ import {
 } from './db.ts';
 import { dayKey, returnText } from './day.ts';
 import {
-  chooseSetCards, counts, deriveSet, EXTRA_SET_NEW, extraSetForecast, isComplete, isSetEvent, NEW_PER_DAY,
-  newStartedToday, newStartedTodayIn, nextStatus, type DaySet,
+  chooseSetCards, counts, deriveSet, extraSetForecast, isComplete, isSetEvent, SET_SIZE,
+  newStartedTodayIn, nextStatus, type DaySet,
 } from './session.ts';
 import { DEFAULT_RULES, judge, rightMoves } from './leak.ts';
 import { filterOk, filterOptions, type FilterOption, type NewFilter } from './filter.ts';
@@ -401,8 +401,7 @@ async function ensureToday() {
     rederive();
   }
   if (app.set.round === 0) {
-    const allowed = Math.max(0, NEW_PER_DAY - newStartedToday(app.states, today));
-    const pick = chooseSetCards(app.cards, app.states, now, allowed, cardsInTodaysSets(), openingAllowed(today), filterOk(app.filter));
+    const pick = chooseSetCards(app.cards, app.states, now, SET_SIZE, cardsInTodaysSets(), openingAllowed(today), filterOk(app.filter));
     const ids = [...pick.due, ...pick.fresh];
     if (ids.length) {
       app.pendingSet = setEvent(1, ids); // provisional until the first answer
@@ -448,6 +447,7 @@ function openMenu() {
   const dlg = $('#menu-sheet') as HTMLDialogElement;
   dlg.innerHTML = `<div class="menu-list">
       <button data-go="train" class="secondary">Train</button>
+      <button data-go="progress" class="secondary">Progress</button>
       <button data-go="openings" class="secondary">Openings</button>
       <button data-go="insights" class="secondary">Insights</button>
       <button data-go="settings" class="secondary">Settings</button>
@@ -456,7 +456,7 @@ function openMenu() {
     dlg.close();
     const go = b.dataset.go;
     if (go === 'train') showTrain();
-    else if (go === 'openings' || go === 'insights') openPage(go, { db: app.db, byId: app.byId, onClose: showTrain });
+    else if (go === 'openings' || go === 'insights' || go === 'progress') openPage(go, { db: app.db, byId: app.byId, onClose: showTrain });
     else if (go === 'settings') openSettings();
   }));
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // tap outside closes
@@ -504,7 +504,7 @@ async function showComplete() {
   idleBoard();
   renderCounts();
   const set = app.set;
-  const pick = chooseSetCards(app.cards, app.states, new Date(), EXTRA_SET_NEW, cardsInTodaysSets(), openingAllowed(app.today), filterOk(app.filter));
+  const pick = chooseSetCards(app.cards, app.states, new Date(), SET_SIZE, cardsInTodaysSets(), openingAllowed(app.today), filterOk(app.filter));
   const more = pick.due.length + pick.fresh.length;
   let html: string;
   if (set.cards.length === 0) {
@@ -523,6 +523,7 @@ async function showComplete() {
     if (pick.fresh.length) parts.push(`${pick.fresh.length} new card${pick.fresh.length === 1 ? '' : 's'}`);
     if (pick.due.length) parts.push(`${pick.due.length} review${pick.due.length === 1 ? '' : 's'} due now`);
     html += `<div class="forecast"><p><b>Another set:</b> ${parts.join(' and ')}.</p>`;
+    if (pick.waiting) html += `<p class="muted">${pick.waiting} more review${pick.waiting === 1 ? ' is' : 's are'} due after that. They wait until you start a set; nothing is added on its own.</p>`;
     if (pick.fresh.length) {
       html += `<p class="muted">The new cards add about <b>${f.tomorrow}</b> review${f.tomorrow === 1 ? '' : 's'} tomorrow and <b>${f.dayAfter}</b> the day after
         (a miss comes back tomorrow, a right first answer in 2 days; based on ${n >= 5 ? `your first-try rate of ${Math.round(rate * 100)}% over the last 14 days` : 'an assumed 50% first-try rate until you have more reviews'}).</p>`;
@@ -536,7 +537,9 @@ async function showComplete() {
     await setFilter((e.target as HTMLSelectElement).value);
     showComplete();
   });
-  $('#actions').innerHTML = more ? `<div class="buttons"><button id="another" class="primary">Start another set</button></div>` : '';
+  $('#actions').innerHTML = `<div class="buttons">${more ? '<button id="another" class="primary">Start another set</button>' : ''}
+    ${set.cards.length ? '<button id="see-progress" class="secondary">See your progress</button>' : ''}</div>`;
+  $('#see-progress')?.addEventListener('click', () => openPage('progress', { db: app.db, byId: app.byId, onClose: showTrain }));
   $('#another')?.addEventListener('click', async () => {
     $('#another').setAttribute('disabled', '');
     await startSet(set.round + 1, [...pick.due, ...pick.fresh]);

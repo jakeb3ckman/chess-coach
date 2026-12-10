@@ -307,6 +307,12 @@ def build_openings(games: list[dict], data_dir: Path, settings: dict, tactic_epd
                 if errs:
                     card = _leak_card(b, epd, color, pos, sc, behind, [lk["move"] for lk in errs],
                                       [x for lk in errs for x in by_move[lk["move"]]], os_, eval_text)
+                    # Every game that reached this position: local date and what I played
+                    # (r = a right move, o = one of the leak moves, x = another move).
+                    # The app sets these against the day I first trained the card.
+                    leak_us = {lk["move"] for lk in errs}
+                    card["seen"] = sorted([local_day(g, settings), "r" if behind.get(g["_m"][i], 99.0) <= os_["right_within"]
+                                           else "o" if g["_m"][i] in leak_us else "x"] for g, i in oo)
                     for lk in errs:
                         lk["card"] = card["id"]
                     cards.append((sum(lk["total"] for lk in errs), card))
@@ -331,6 +337,14 @@ def build_openings(games: list[dict], data_dir: Path, settings: dict, tactic_epd
            "rules": {k: os_[k] for k in ("leak_min_drop", "leak_error_drop", "right_within", "playable_within",
                                           "group_min_games", "trend_block")}}
     return out, [c for _, c in cards]
+
+
+def local_day(g: dict, settings: dict) -> str:
+    """The date a game ended, in the settings' time zone (as for 'since')."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    return datetime.fromisoformat(g["ended_at"].replace("Z", "+00:00")).astimezone(
+        ZoneInfo(settings["insights"]["timezone"])).date().isoformat()
 
 
 def build_progress(games: list[dict], groups_out: dict, leaks: list[dict], node_info: dict, data_dir: Path,

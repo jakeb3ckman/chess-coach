@@ -16,8 +16,7 @@ import { dayEnd, dayKey } from './day.ts';
 import { eventDay, type CardState } from './scheduler.ts';
 import type { AppCard, ReviewEvent, ReviewEventV2, Status } from './types.ts';
 
-export const NEW_PER_DAY = 10;
-export const EXTRA_SET_NEW = 10;
+export const SET_SIZE = 10; // every set: at most this many cards (reviews first, then new cards)
 export const MISSED_GAP = 3;
 export const UNSURE_GAP = 5;
 
@@ -118,36 +117,42 @@ export function deriveSet(day: string, events: ReviewEvent[]): DaySet {
 }
 
 /**
- * Cards for a new set: every card due before the study day ends that has not had
- * its scheduling answer today, then up to `newLimit` new cards in deck order.
+ * Cards for a new set of at most `size` cards. Reviews come first: the cards due
+ * before the study day ends that have not had their scheduling answer today,
+ * longest overdue first. New cards, in deck order, fill what is left. Nothing
+ * is added between sets: reviews that don't fit wait (`waiting`) until another
+ * set is started.
  * `exclude`: cards already in an earlier set today.
  */
 export function chooseSetCards(
-  cards: AppCard[], states: Map<string, CardState>, now: Date, newLimit: number, exclude: Set<string> = new Set(),
+  cards: AppCard[], states: Map<string, CardState>, now: Date, size: number, exclude: Set<string> = new Set(),
   openingLimit = Infinity, // new leak cards (deck 'opening') allowed in this pick
   freshOk: (c: AppCard) => boolean = () => true, // which new cards may be picked (colour/opening choice); due cards always are
-): { due: string[]; fresh: string[] } {
+): { due: string[]; fresh: string[]; waiting: number } {
   const end = dayEnd(now).getTime();
   const today = dayKey(now);
   const due: { id: string; at: number }[] = [];
-  const fresh: string[] = [];
-  let opening = 0;
+  const unseen: AppCard[] = [];
   for (const c of cards) {
     if (exclude.has(c.id)) continue;
     const st = states.get(c.id);
-    if (!st) {
-      if (fresh.length >= newLimit || !freshOk(c)) continue;
-      if (c.deck === 'opening') {
-        if (opening >= openingLimit) continue;
-        opening++;
-      }
-      fresh.push(c.id);
-    } else if (st.fsrs.dueAt.getTime() < end && st.last_sched_day !== today) {
-      due.push({ id: c.id, at: st.fsrs.dueAt.getTime() });
-    }
+    if (!st) unseen.push(c);
+    else if (st.fsrs.dueAt.getTime() < end && st.last_sched_day !== today) due.push({ id: c.id, at: st.fsrs.dueAt.getTime() });
   }
-  due.sort((a, b) => a.at - b.at);
-  return { due: due.map((d) => d.id), fresh };
+  due.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+  const picked = due.slice(0, size).map((d) => d.id);
+  const fresh: string[] = [];
+  let opening = 0;
+  for (const c of unseen) {
+    if (picked.length + fresh.length >= size) break;
+    if (!freshOk(c)) continue;
+    if (c.deck === 'opening') {
+      if (opening >= openingLimit) continue;
+      opening++;
+    }
+    fresh.push(c.id);
+  }
+  return { due: picked, fresh, waiting: due.length - picked.length };
 }
 
 /** New cards already started today (their first event was today). */

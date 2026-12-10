@@ -112,7 +112,8 @@ test('choosing cards: due before the day ends and not answered today, then new c
   states.set(cards[1].id, mk(cards[1].id, new Date(2026, 10, 15, 8, 0), Rating.Again, '2026-11-15')); // answered today
   const pick = chooseSetCards(cards, states, now, 10);
   assert.deepEqual(pick.due, [cards[0].id]);
-  assert.equal(pick.fresh.length, 10);
+  assert.equal(pick.fresh.length, 9); // a set is 10 cards: the review, then 9 new
+  assert.equal(pick.waiting, 0);
   assert.ok(!pick.fresh.includes(cards[1].id));
   assert.equal(newStartedToday(states, '2026-11-15'), 1);
   const next = chooseSetCards(cards, states, now, 10, new Set([...pick.due, ...pick.fresh]));
@@ -146,4 +147,47 @@ test('a simulated year of reviews: choosing and rebuilding sets stays fast', asy
   }
   const ms = (performance.now() - start) / 10;
   assert.ok(ms < 50, `took ${ms.toFixed(1)} ms`);
+});
+
+test('a set is at most 10 cards: a pile of due reviews is taken 10 at a time, longest overdue first, with no new cards until it is gone', async () => {
+  const cards = fake(100);
+  const f = await getScheduler();
+  const now = new Date(2026, 11, 10, 9, 0); // weeks after the last session
+  const states = new Map<string, CardState>();
+  // 34 cards answered over earlier days and now all due (never by hand: the real scheduler dates them).
+  for (let i = 0; i < 34; i++) {
+    const t = new Date(2026, 10, 14 + (i % 5), 20, 0);
+    const day = dayKey(t);
+    states.set(cards[i].id, applyEvent(f, undefined, {
+      id: `p${i}`, v: 2, card_id: cards[i].id, ts: t.toISOString(), day, device: 'iphone',
+      kind: 'grade', showing: 1, sched: true, rating: Rating.Again,
+    }, Rating.Again));
+  }
+  const seen = new Set<string>();
+  const sizes: number[] = [];
+  let lastDue = 0;
+  for (let round = 0; round < 5; round++) {
+    const pick = chooseSetCards(cards, states, now, 10, seen);
+    const ids = [...pick.due, ...pick.fresh];
+    sizes.push(ids.length);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ids) { assert.ok(!seen.has(id)); seen.add(id); }
+    if (round < 3) {
+      assert.equal(pick.due.length, 10);
+      assert.equal(pick.fresh.length, 0);
+      assert.equal(pick.waiting, 34 - 10 * (round + 1));
+      const at = pick.due.map((id) => states.get(id)!.fsrs.dueAt.getTime());
+      assert.deepEqual(at, [...at].sort((a, b) => a - b));
+      assert.ok(at[0] >= lastDue);
+      lastDue = at[at.length - 1];
+    } else if (round === 3) {
+      assert.equal(pick.due.length, 4); // the last 4 reviews, filled up with 6 new cards
+      assert.equal(pick.fresh.length, 6);
+      assert.equal(pick.waiting, 0);
+    } else {
+      assert.equal(pick.due.length, 0);
+      assert.equal(pick.fresh.length, 10);
+    }
+  }
+  assert.deepEqual(sizes, [10, 10, 10, 10, 10]);
 });

@@ -6,6 +6,10 @@ import { Chessground } from '@lichess-org/chessground';
 import { allEvents } from './db.ts';
 import { dayKey } from './day.ts';
 import { sanOf } from './chessutil.ts';
+import {
+  changeText, defaultTc, firstTrained, fmt, MEASURES, signed, trainedInGames, TYPE_NAMES, VERDICT,
+  type Cmp, type ProgressData, type Reach, type TcProgress,
+} from './progress.ts';
 import type { AppCard } from './types.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -46,7 +50,7 @@ interface RatingRow {
   site: 'chesscom' | 'lichess'; tc: 'bullet' | 'blitz' | 'rapid'; start: number | null; now: number; now_date: string;
   games: number; w: number; d: number; l: number; enough: boolean; opp_avg?: number; perf?: number; lo?: number; hi?: number;
 }
-interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string } }
+interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData }
 
 export interface PageCtx { db: IDBDatabase; byId: Map<string, AppCard>; onClose: () => void }
 
@@ -63,7 +67,7 @@ async function load<T>(path: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export function openPage(which: 'openings' | 'insights', c: PageCtx) {
+export function openPage(which: 'openings' | 'insights' | 'progress', c: PageCtx) {
   ctx = c;
   back = [];
   $('#app').classList.add('paged');
@@ -72,6 +76,7 @@ export function openPage(which: 'openings' | 'insights', c: PageCtx) {
   $('#page-back').onclick = () => { const f = back.pop(); if (f) f(); setBack(); };
   setBack();
   if (which === 'openings') showOpenings();
+  else if (which === 'progress') showProgress();
   else showInsights();
 }
 
@@ -184,8 +189,7 @@ function progressHtml(c: Color): string {
   const active = groups.filter((g) => sinceGames(g) > 0);
   const idle = groups.filter((g) => sinceGames(g) === 0);
   return `
-    <h3>Progress since ${pr.start}</h3>
-    ${ratingsHtml()}
+    <h3>Progress by opening since ${pr.start}</h3>
     <p class="muted small">Your training start date (a setting). Games ending on or after it count as "since".
       A good move is within ${pr.right_within} Win% of Stockfish's best (position pass); "old move" is your leak move there.
       Comparisons resting on fewer than ${min} games since the start say "not enough games yet"; the counts are always shown.
@@ -430,4 +434,109 @@ async function trainingHtml(): Promise<string> {
     parts.push(`<p class="muted small">Repeated habits appear when 5 cards have 2 or more habit showings. So far: ${repeated.length}.</p>`);
   }
   return parts.join('');
+}
+
+// ---------------------------------------------------------------- Progress
+
+let progressTc: TcProgress['tc'] | null = null;
+
+async function showProgress() {
+  frame('Progress', '<p class="muted">Loading…</p>');
+  let f: InsightsFile;
+  try {
+    [f, openings] = await Promise.all([load<InsightsFile>('data/insights.json'), openings ?? load<OpeningsFile>('data/openings.json')]);
+  } catch {
+    frame('Progress', '<p>The progress files aren’t available offline yet. Open this screen once while online.</p>');
+    return;
+  }
+  const p = f.progress;
+  if (!p) {
+    frame('Progress', '<p>Progress numbers arrive with tonight’s rebuild.</p>');
+    return;
+  }
+  progressTc ??= defaultTc(p);
+  const trained = trainedInGames(ctx.byId.values(), firstTrained(await allEvents(ctx.db)));
+  renderProgress(p, trained);
+}
+
+function verdictBadge(c: Cmp): string {
+  return `<span class="badge v-${c.verdict}">${VERDICT[c.verdict]}</span>`;
+}
+
+function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGames>) {
+  const t = p.tcs.find((x) => x.tc === progressTc) ?? p.tcs[0];
+  const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  const all = [...t.measures, ...t.stages, ...t.types];
+  const count = (s: { x: number; n: number; games: number }, m: { x: string; n: string }, id: string) =>
+    id === 'lost' || id === 'vs_rating' ? `${plural(s.n, m.n === 'moves' ? 'move' : 'rated game')}${id === 'lost' ? `, ${plural(s.games, 'game')}` : ''}`
+      : `${s.x.toLocaleString()} ${m.x} in ${s.n.toLocaleString()} ${m.n}${m.n === 'moves' ? `, ${plural(s.games, 'game')}` : ''}`;
+  const measure = (c: Cmp) => {
+    const m = MEASURES[c.id];
+    const nd = c.id === 'lost' ? 2 : 1;
+    const pc = c.id === 'converted' || c.id === 'lost_on_time' ? '%' : '';
+    const change = changeText(c, nd);
+    const val = (v: number | null) => (c.id === 'vs_rating' && v !== null ? signed(v, nd) : fmt(v, nd)) + pc;
+    return `<div class="fact pm">
+      <h4>${m.title} ${verdictBadge(c)}</h4>
+      <p class="big2">${val(c.before.v)} <span class="arrow">→</span> <b>${c.since.n ? val(c.since.v) : '–'}</b></p>
+      <p class="samp">Before: ${count(c.before, m, c.id)}. Since: ${c.since.n ? count(c.since, m, c.id) : 'no games'}.</p>
+      ${change ? `<p class="samp">Change ${change}.</p>` : ''}
+      <p class="det">${m.what}</p>
+    </div>`;
+  };
+  const cmpRow = (name: string, c: Cmp) => `<tr><td>${esc(name)}</td>
+    <td>${fmt(c.before.v)}<span class="k"> (${c.before.x.toLocaleString()}/${c.before.n.toLocaleString()})</span></td>
+    <td>${fmt(c.since.v)}<span class="k"> (${c.since.x.toLocaleString()}/${c.since.n.toLocaleString()})</span></td>
+    <td class="v-${c.verdict}">${c.verdict === 'few' ? 'too few' : VERDICT[c.verdict].toLowerCase()}${c.diff !== undefined && c.verdict !== 'few' ? `<span class="k"> ${changeText(c).replace('95% interval ', '')}</span>` : ''}</td></tr>`;
+  const reach = (r: Reach) => (r.n ? `right move ${r.right}, old move ${r.old}, another move ${r.other} of ${plural(r.n, 'game')}` : 'not reached');
+  const share = (r: Reach) => (r.n >= p.min.events ? ` (${Math.round((100 * r.right) / r.n)}% right)` : '');
+  const trainedHtml = trained.cards === 0
+    ? `<p class="muted small">Nothing to show yet: none of the cards you’ve trained has a position that came up in more than one of your games.</p>`
+    : `<div class="fact">
+        <p class="stat">After you first trained them, these positions came up in <b>${plural(trained.after.n, 'game')}</b>${trained.after.n ? `: ${reach(trained.after).replace(/ of .*/, '')}${share(trained.after)}` : ''}.</p>
+        <p class="samp">The same positions before you trained them: ${reach(trained.before)}${share(trained.before)}.</p>
+        <p class="det">${plural(trained.cards, 'trained card')} with a position that came up in more than one game. Right move: the card’s answer (for opening cards, any move within 2 Win% of the best). Old move: a move you lost with there before.
+          These positions became cards because you got them wrong, so the “before” share is low by its nature; the number to watch is the share right after training. A percentage is shown from ${p.min.events} games.</p>
+        ${trained.rows.length ? `<details><summary class="sub">${plural(trained.rows.length, 'card')} reached again after training</summary><div class="list">${trained.rows.slice(0, 30).map((r) => `
+          <div class="item"><div class="top"><span class="name">${cap(r.card.color)} · move ${r.card.game.move_number}: ${esc(sanOf(r.card.fen, r.card.solution))} <span class="k">instead of ${esc(sanOf(r.card.fen, r.card.game.move))}</span></span>
+            <span class="num">${r.after.right}/${r.after.n}</span></div>
+            <div class="sub">After (trained ${r.first}): ${reach(r.after)}</div><div class="sub">Before: ${reach(r.before)}</div></div>`).join('')}</div></details>` : ''}
+      </div>`;
+  const monthRow = (m: TcProgress['months'][number]) => `<tr><td>${m.month}</td><td>${m.games}</td>
+    <td>${m.enough ? fmt(m.blunders) : 'too few'}</td><td>${m.enough ? fmt(m.lost, 2) : ''}</td><td>${m.enough && m.vs_rating !== null ? (m.vs_rating > 0 ? '+' : m.vs_rating < 0 ? '−' : '') + Math.abs(m.vs_rating).toFixed(1) : ''}</td></tr>`;
+  frame('Progress', `
+    <p class="muted small">Games up to <b>${p.updated ?? '–'}</b> · ${plural(p.games_7d, 'game')} in the last 7 days · ${plural(p.games_since, 'game')} since you started training on ${p.start} · ${plural(p.games, 'game')} in all.
+      Rebuilt every night from your new games and Stockfish’s stored analysis.</p>
+    <h3>Ratings</h3>
+    ${ratingsHtml() || '<p class="muted small">No rated games yet.</p>'}
+    <h3>Your play, before and since ${p.start}</h3>
+    ${p.tcs.length > 1 ? seg('p-tc', p.tcs.map((x) => [x.tc, `${cap(x.tc)} · ${x.since_games}`] as [string, string]), t.tc) : ''}
+    <p class="muted small">${cap(t.tc)}: ${plural(t.before_games, 'game')} before, ${plural(t.since_games, 'game')} since.
+      ${t.enough ? '' : `<b>Comparisons start at ${p.min.games} games since the start</b> (${Math.max(0, p.min.games - t.since_games)} to go); until then the counts are shown as they are.`}
+      “Better” or “worse” is said only when the 95% interval of the change leaves out zero (whole games resampled); with this many lines, about 1 in 20 does so by chance.</p>
+    ${t.enough ? `<p class="tally">${(['better', 'worse', 'unclear', 'few'] as const).map((v) => [v, all.filter((c) => c.verdict === v).length] as const)
+      .filter(([, n]) => n).map(([v, n]) => `<span class="badge v-${v}">${n} ${VERDICT[v].toLowerCase()}</span>`).join(' ')}</p>` : ''}
+    ${t.measures.map(measure).join('')}
+    <div class="fact"><h4>Blunders per 100 moves, by stage of the game</h4>
+      <table class="cmp"><thead><tr><th>Moves</th><th>Before</th><th>Since</th><th>Change</th></tr></thead><tbody>${t.stages.map((c) => cmpRow(c.id.replace('-', '–'), c)).join('')}</tbody></table>
+      <p class="samp">Same rule as above (15+ Win% lost, positions in the balance). In brackets: blunders/moves. A stage is compared from ${p.min.moves} moves since the start.</p></div>
+    <div class="fact"><h4>Kinds of blunder, per 100 games</h4>
+      <table class="cmp"><thead><tr><th>Kind</th><th>Before</th><th>Since</th><th>Change</th></tr></thead><tbody>${t.types.map((c) => cmpRow(TYPE_NAMES[c.id] ?? c.id, c)).join('')}</tbody></table>
+      <p class="samp">Deep-checked blunders carrying each tag (the same tags as on your cards; one blunder can carry several). In brackets: blunders/games.</p></div>
+    <div class="fact"><h4>Month by month</h4>
+      <table><thead><tr><th>Month</th><th>Games</th><th>Blunders /100 moves</th><th>Win% lost /move</th><th>Vs rating</th></tr></thead><tbody>${t.months.map(monthRow).join('')}</tbody></table>
+      <p class="samp">The last ${t.months.length} months with ${t.tc} games. A month is filled in from ${p.min.games} games. No intervals here: single months move by chance.</p></div>
+    <h3>Positions you trained, in your games</h3>
+    ${trainedHtml}
+    <h3>By opening</h3>
+    <div class="list"><button class="item" id="p-open"><div class="top"><span class="name">Progress by opening</span><span class="num">›</span></div>
+      <div class="sub">Blunders in your first 15 moves, your leak positions and your cards, per opening, before and since.</div></button></div>`);
+  const body = $('#page-body');
+  body.querySelectorAll<HTMLButtonElement>('#p-tc button').forEach((b) => b.addEventListener('click', () => {
+    progressTc = b.dataset.v as TcProgress['tc'];
+    const y = body.scrollTop;
+    renderProgress(p, trained);
+    body.scrollTop = y;
+  }));
+  $('#p-open').addEventListener('click', () => go(showOpenings, () => renderProgress(p, trained)));
 }

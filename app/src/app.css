@@ -219,3 +219,23 @@ details.checked summary { cursor: pointer; color: var(--muted); padding: 8px 0; 
 .item.prog .sub { margin-top: 4px; }
 .pl { border-top: 1px solid #444; margin-top: 8px; padding-top: 6px; font-size: 14px; }
 .item.prog details summary { cursor: pointer; padding: 6px 0 0; }
+
+/* Progress screen (2026-12-10) */
+.badge.v-better { background: #3f7a2c; }
+.badge.v-worse { background: #9e3a33; }
+.badge.v-unclear, .badge.v-few { background: #55524d; }
+td.v-better { color: #8fd05f; }
+td.v-worse { color: #ef6b61; }
+td.v-unclear, td.v-few { color: var(--muted); }
+.fact.pm h4 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.fact.pm .badge { flex: none; margin-left: 0; }
+.fact .big2 { margin: 2px 0 0; font-size: 22px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.fact .big2 b { color: var(--text); }
+.fact .big2 .arrow { font-size: 16px; }
+.fact .k, .item .k { color: var(--muted); font-weight: 400; font-size: 11px; }
+.fact details summary { cursor: pointer; padding: 8px 0 6px; color: var(--muted); font-size: 13px; }
+.fact .list .item { background: var(--bg); }
+.tally { margin: 6px 0 10px; }
+.tally .badge { font-size: 13px; padding: 3px 9px; margin: 0 4px 4px 0; }
+.fact table.cmp td:first-child { white-space: normal; }
+.fact table.cmp .k { display: block; white-space: nowrap; }

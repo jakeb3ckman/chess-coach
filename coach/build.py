@@ -129,6 +129,29 @@ def build_cards(mistakes: list[dict]) -> list[dict]:
     return order_new_cards(cards)
 
 
+def cards_seen(cards: list[dict], games, settings: dict) -> dict[str, list]:
+    """For each tactics card whose exact position came up in more than one game:
+    every game that reached it, as [local date, what I played] (r = the card's
+    solution, o = a move I lost with there before, x = another move). From the
+    stored moves only. The app sets these against the day the card was first
+    trained; that day is review data and never leaves the device."""
+    from .openings import local_day
+    by_epd = {chess.Board(c["fen"]).epd(): c for c in cards}
+    old = {c["card_id"]: {o["my_move"] for o in c["occurrences"]} for c in cards}
+    seen: dict[str, list] = {}
+    for g in games:
+        b = chess.Board()
+        par = 0 if g["my_color"] == "white" else 1
+        for i, mv in enumerate(g["moves"].split()):
+            if i % 2 == par:
+                c = by_epd.get(b.epd())
+                if c is not None:
+                    kind = "r" if mv == c["solution_uci"] else "o" if mv in old[c["card_id"]] else "x"
+                    seen.setdefault(c["card_id"], []).append([local_day(g, settings), kind])
+            b.push_uci(mv)
+    return {k: sorted(v) for k, v in seen.items() if len(v) > 1}
+
+
 def order_new_cards(cards: list[dict]) -> list[dict]:
     """Approved order: occurrences, then recency, then drop size (all descending)."""
     return sorted(cards, key=lambda c: (c["n_occurrences"], c["latest_at"], c["max_drop"]), reverse=True)
@@ -194,7 +217,10 @@ def build_all(store: Store, settings: dict, app_out=None) -> dict:
     tactic_epds = {chess.Board(c["fen"]).epd() for c in cards}
     analyzed = [g for g in store.iter_games() if store.has_analysis(g)]
     openings, leak_cards = build_openings(analyzed, store.data, settings, tactic_epds)
-    insights = build_insights(load_games(store), mistakes, settings)
+    loaded = load_games(store)
+    insights = build_insights(loaded, mistakes, settings)
+    from .trends import build_progress
+    insights["progress"] = build_progress(loaded, mistakes, settings)
     if "progress" in openings:  # rating lines use every stored game, analyzed or not
         from .ratings import rating_lines
         openings["progress"]["ratings"] = rating_lines(list(store.iter_games()), settings)
@@ -205,8 +231,11 @@ def build_all(store: Store, settings: dict, app_out=None) -> dict:
         # Each card carries the opening group of the game it came from (latest
         # occurrence), so the app can count card statuses per opening.
         group_of = {g["id"]: g.get("_group") for g in analyzed}
+        seen = cards_seen(cards, store.iter_games(), settings)
         for c, ac in zip(cards, app["cards"]):
             ac["opening"] = group_of.get(c["occurrences"][0]["game_id"])
+            if c["card_id"] in seen:
+                ac["seen"] = seen[c["card_id"]]
         app["cards"] = leak_cards + app["cards"]  # leak cards first; the app takes at most 3 new ones a day
         app["opening_rules"] = {k: settings["openings"][k] for k in ("right_within", "playable_within", "leak_cards_per_day")}
         Store.write_json_atomic(Path(app_out), app)

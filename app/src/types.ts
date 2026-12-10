@@ -37,6 +37,9 @@ export interface AppCard {
   right?: string[];
   opening?: string | null; // opening group of the game the card came from (Phase 3 Progress)
   alts?: { u: string; behind: number; eval: string }[];
+  // Every game that reached this position, oldest first: [local date, r = a right move,
+  // o = a move I lost with there before, x = another move]. Only where it came up more than once.
+  seen?: [string, 'r' | 'o' | 'x'][];
 }
 
 export interface OpeningRules {
