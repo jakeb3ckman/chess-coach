@@ -466,8 +466,15 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 ### What I couldn't test
 
 - On the iPhone with real reviews.
-- The app's request against the real GitHub (it needs your token). The quick run itself was started from the command line: see below.
+- The app's request against the real GitHub (it needs your token). I started the same quick run from the command line instead (next section).
 - How late GitHub starts the hourly timer. GitHub does not promise the time; the nightly timer has been starting hours off its written time.
+
+### After the deploy (2026-12-12)
+
+- Site run 49003828287 succeeded. Live site: version 2.7.0, noindex, no test hook; `data/stamp.json` matches the SHA-256 of the live card file.
+- Quick run 49003844212 (started by hand with `quick: true`): imported 31 new games, analyzed them, rebuilt and published in 8 min 14 s (17:27:24 to 17:35:38 UTC). Live card file afterwards: 2,753 cards, latest game ended 16:59:48 UTC.
+- A second quick run right after it found nothing new: the import took 14 s and the other jobs were skipped.
+- On the live file the latest session (3 games) has 0 cards: none of its mistakes met the card rules. Last 7 days: 108 cards; last 14 days: 144.
 
 ### Things I'd flag
 
