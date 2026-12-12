@@ -34,7 +34,8 @@ def test_app_cards_hold_only_card_fields(settings):
         assert chess.Move.from_uci(c["solution"]) in board.legal_moves
         assert c["line"].split()[0] == c["solution"]
         for o in c["occ"]:
-            assert set(o) == {"link", "site", "move", "drop", "label", "tc", "at"}
+            assert set(o) == {"link", "site", "move", "drop", "label", "tc", "at", "t"}  # t: when the game ended (2.7.0)
+            assert isinstance(o["t"], int)
     text = json.dumps(app)
     assert '"p1"' not in text and '"p2"' not in text and "clocks" not in text
 

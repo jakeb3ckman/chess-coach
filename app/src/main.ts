@@ -9,13 +9,14 @@ import {
 } from './db.ts';
 import { dayKey, returnText } from './day.ts';
 import {
-  chooseSetCards, counts, deriveSet, extraSetForecast, isComplete, isSetEvent, SET_SIZE,
+  chooseRecentCards, chooseSetCards, counts, deriveSet, extraSetForecast, isComplete, isSetEvent, SET_SIZE,
   newStartedTodayIn, nextStatus, type DaySet,
 } from './session.ts';
 import { DEFAULT_RULES, judge, rightMoves } from './leak.ts';
 import { filterOk, filterOptions, type FilterOption, type NewFilter } from './filter.ts';
 import { cleanSolves, secs } from './times.ts';
 import { openPage, closePage } from './pages.ts';
+import { codeRepo, DEFAULT_API as CHECK_API, EXPECT_MS, mayAutoCheck, requestCheck, whenText, type CheckConfig } from './gamecheck.ts';
 import * as board from './board.ts';
 import {
   applyEvent, getScheduler, previewDue, Rating, replayCard, scheduledToday, type CardState, type Scheduler,
@@ -68,6 +69,9 @@ interface App {
   // anything simply joins the set the other device already started.
   pendingSet?: ReviewEventV2;
   filter: NewFilter; // which new cards the next set takes (All by default; kept for the study day)
+  gamesTo: number | null; // end of the latest analyzed game in the card file (seconds)
+  latestSession: { from: number; to: number; games: number } | null;
+  dataTag: string | null; // SHA-256 of the loaded card file
 }
 
 let app: App;
@@ -190,6 +194,9 @@ async function migrate(db: IDBDatabase, sched: Scheduler, byId: Map<string, AppC
   }
 }
 
+let dataTag: string | null = null; // SHA-256 of the card file this page loaded (data/stamp.json names the published one)
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+
 async function start() {
   resetZoom();
   applySafeArea();
@@ -207,7 +214,10 @@ async function start() {
   const [file, sched] = await Promise.all([
     fetch('data/cards.json').then((r) => {
       if (!r.ok) throw new Error(`cards.json: HTTP ${r.status}`);
-      return r.json() as Promise<CardsFile>;
+      return r.arrayBuffer().then(async (buf) => {
+        dataTag = crypto.subtle ? hex(await crypto.subtle.digest('SHA-256', buf)) : null;
+        return JSON.parse(new TextDecoder().decode(buf)) as CardsFile;
+      });
     }),
     getScheduler(),
   ]);
@@ -235,6 +245,7 @@ async function start() {
     openingIds: new Set(file.cards.filter((c) => c.deck === 'opening').map((c) => c.id)),
     set: deriveSet(today, dayEvents), cg, reloadWhenIdle: false,
     filter: 'all',
+    gamesTo: file.games_to ?? null, latestSession: file.latest_session ?? null, dataTag,
   };
   const nf = await getMeta<{ day: string; value: NewFilter }>(db, 'new_filter');
   if (nf?.day === today) app.filter = nf.value;
@@ -251,7 +262,9 @@ async function start() {
   }
   showInstallHint();
   setupSync();
+  registerSettingsSection(checkSettingsHtml, wireCheckSettings);
   await afterStart();
+  setupGameCheck();
 }
 
 // ---------- sync (2.3)
@@ -383,9 +396,11 @@ async function startSet(round: number, ids: string[]) {
   rederive();
 }
 
+/** Cards already shown today. A card left unanswered in a set that was put aside
+ * (a recent-games set started in its place) is not in here, so it can come again. */
 function cardsInTodaysSets(): Set<string> {
   const s = new Set<string>();
-  for (const e of app.dayEvents) if (isSetEvent(e)) for (const id of e.cards ?? []) s.add(id);
+  for (const e of app.dayEvents) if (!isSetEvent(e) && e.card_id) s.add(e.card_id);
   return s;
 }
 
@@ -447,6 +462,7 @@ function openMenu() {
   const dlg = $('#menu-sheet') as HTMLDialogElement;
   dlg.innerHTML = `<div class="menu-list">
       <button data-go="train" class="secondary">Train</button>
+      <button data-go="recent" class="secondary">Recent games</button>
       <button data-go="progress" class="secondary">Progress</button>
       <button data-go="openings" class="secondary">Openings</button>
       <button data-go="insights" class="secondary">Insights</button>
@@ -458,6 +474,7 @@ function openMenu() {
     if (go === 'train') showTrain();
     else if (go === 'openings' || go === 'insights' || go === 'progress') openPage(go, { db: app.db, byId: app.byId, onClose: showTrain });
     else if (go === 'settings') openSettings();
+    else if (go === 'recent') openRecent();
   }));
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // tap outside closes
   dlg.showModal();
@@ -513,7 +530,7 @@ async function showComplete() {
   } else {
     const firstTry = set.cards.filter((id) => (set.showings[id] ?? 0) <= 1).length;
     banner('done', `✓ Set ${set.round > 1 ? set.round + ' ' : ''}complete`);
-    html = `<p class="big">All ${set.cards.length} cards answered correctly.</p>
+    html = `<p class="big">${set.cards.length === 1 ? 'The card was' : `All ${set.cards.length} cards were`} answered correctly.</p>
       <p>${firstTry} right on the first try, ${set.cards.length - firstTry} needed more than one showing.</p>`;
   }
   if (more) {
@@ -538,13 +555,212 @@ async function showComplete() {
     showComplete();
   });
   $('#actions').innerHTML = `<div class="buttons">${more ? '<button id="another" class="primary">Start another set</button>' : ''}
+    <button id="from-recent" class="secondary">Set from recent games</button>
     ${set.cards.length ? '<button id="see-progress" class="secondary">See your progress</button>' : ''}</div>`;
+  $('#from-recent').addEventListener('click', () => void openRecent());
   $('#see-progress')?.addEventListener('click', () => openPage('progress', { db: app.db, byId: app.byId, onClose: showTrain }));
   $('#another')?.addEventListener('click', async () => {
     $('#another').setAttribute('disabled', '');
     await startSet(set.round + 1, [...pick.due, ...pick.fresh]);
     await setMeta(app.db, 'paused', null);
     showNext();
+  });
+}
+
+// ---------- recent-games sets and "check for new games" (2.7.0)
+
+function recentChoices(now: Date) {
+  const s = now.getTime() / 1000;
+  const ls = app.latestSession;
+  const out: { key: string; since: number; label: string; sub: string }[] = [];
+  if (ls) {
+    out.push({ key: 'latest', since: ls.from, label: 'Latest games',
+      sub: ls.games === 1 ? `1 game, ended ${whenText(ls.to, now)}` : `${ls.games} games in a row, the last ended ${whenText(ls.to, now)}` });
+  }
+  out.push({ key: '7', since: s - 7 * 86_400, label: 'Last 7 days', sub: 'Games that ended in the last 7 days' });
+  out.push({ key: '14', since: s - 14 * 86_400, label: 'Last 14 days', sub: 'Games that ended in the last 14 days' });
+  return out;
+}
+
+async function checkLine(now: Date): Promise<string> {
+  const cfg = await getMeta<CheckConfig>(app.db, 'gamecheck');
+  const upTo = app.gamesTo ? `Cards include your games up to <b>${esc(whenText(app.gamesTo, now))}</b>.` : '';
+  if (!cfg?.token) return `${upTo} New games arrive once a night. To get them a few minutes after a game, set up “Check for new games” in Settings.`;
+  const last = await getMeta<number>(app.db, 'gamecheck_last');
+  if (!last) return upTo;
+  const at = whenText(last / 1000, now);
+  return now.getTime() - last < EXPECT_MS
+    ? `${upTo} Asked for a check ${esc(at)}. New cards, if there are any, arrive about 6 minutes after that; this screen updates by itself.`
+    : `${upTo} Last check ${esc(at)}: no new cards came from it.`;
+}
+
+async function openRecent() {
+  const dlg = $('#settings') as HTMLDialogElement;
+  const now = new Date();
+  const ex = cardsInTodaysSets();
+  const cfg = await getMeta<CheckConfig>(app.db, 'gamecheck');
+  const rows = recentChoices(now).map((c) => ({ ...c, pick: chooseRecentCards(app.cards, app.states, now, Infinity, c.since, ex, openingAllowed(app.today)) }));
+  const unfinished = app.set.round > 0 && !isComplete(app.set) && !app.pendingSet ? app.set.order.length : 0;
+  dlg.innerHTML = `
+    <h2>Recent games</h2>
+    <p class="small" id="check-line">${await checkLine(now)}</p>
+    ${cfg?.token ? '<div class="buttons"><button id="check-now" class="secondary">Check for new games now</button></div>' : ''}
+    <h3>Start a set from</h3>
+    <div class="list">${rows.map((r) => `
+      <button class="item" data-recent="${r.key}" ${r.pick.ids.length ? '' : 'disabled'}>
+        <div class="top"><span class="name">${r.label}</span><span class="num">${plural(r.pick.ids.length, 'card')}</span></div>
+        <div class="sub">${esc(r.sub)}${r.pick.ids.length ? ` · ${r.pick.fresh} new, ${r.pick.reviews} to review` : ' · nothing to train'}</div>
+      </button>`).join('')}</div>
+    <p class="muted small">A set takes up to ${SET_SIZE} of these, newest game first: cards you haven’t trained, cards that are due, and cards you got wrong again in a game since you last trained them.
+      Your other reviews wait.${unfinished ? ` The ${plural(unfinished, 'card')} left in your current set also wait and come back in a later set.` : ''}</p>
+    <div class="buttons"><button id="recent-close" class="primary">Close</button></div>`;
+  dlg.dataset.view = 'recent';
+  dlg.addEventListener('close', () => { delete dlg.dataset.view; }, { once: true });
+  $('#recent-close').addEventListener('click', () => dlg.close());
+  $('#check-now')?.addEventListener('click', async () => {
+    $('#check-line').textContent = 'Asking GitHub…';
+    const msg = await checkGames(true);
+    $('#check-line').innerHTML = msg ? esc(msg) : await checkLine(new Date());
+  });
+  dlg.querySelectorAll<HTMLButtonElement>('[data-recent]').forEach((b) => b.addEventListener('click', async () => {
+    const row = rows.find((r) => r.key === b.dataset.recent)!;
+    b.disabled = true;
+    dlg.close();
+    await startRecent(row.since);
+  }));
+  if (!dlg.open) dlg.showModal();
+}
+
+/** Start a set of cards from games that ended at or after `since`, in place of the current one. */
+async function startRecent(since: number) {
+  // A card answered right and waiting for Next keeps its answer: grade it as Next would.
+  const waitingGrade = await getMeta<{ day: string; card: string }>(app.db, 'pending_grade');
+  if (waitingGrade?.day === app.today) await grade(waitingGrade.card, Rating.Good);
+  if (app.pendingSet) {
+    const p = app.pendingSet;
+    app.pendingSet = undefined;
+    app.dayEvents = app.dayEvents.filter((x) => x !== p);
+    rederive();
+  }
+  const pick = chooseRecentCards(app.cards, app.states, new Date(), SET_SIZE, since, cardsInTodaysSets(), openingAllowed(app.today));
+  if (!pick.ids.length) return showNext();
+  closePage();
+  await startSet(app.set.round + 1, pick.ids);
+  await setMeta(app.db, 'paused', null);
+  app.cg.redrawAll();
+  showNext();
+}
+
+let checkTimer: ReturnType<typeof setInterval> | undefined;
+let lastDataLook = 0;
+
+/** Ask GitHub for a quick pipeline run. Returns an error message, or '' when asked (or nothing to do). */
+async function checkGames(manual: boolean): Promise<string> {
+  const cfg = await getMeta<CheckConfig>(app.db, 'gamecheck');
+  if (!cfg?.token) return '';
+  const last = await getMeta<number>(app.db, 'gamecheck_last');
+  if (!manual && !mayAutoCheck(last, Date.now())) return '';
+  const res = await requestCheck(cfg);
+  if (!res.ok) return res.message;
+  await setMeta(app.db, 'gamecheck_last', Date.now());
+  watchForData();
+  return '';
+}
+
+/** While a check is under way, look for a new card file every 20 seconds. */
+function watchForData() {
+  if (checkTimer) return;
+  checkTimer = setInterval(async () => {
+    const last = (await getMeta<number>(app.db, 'gamecheck_last')) ?? 0;
+    if (Date.now() - last > EXPECT_MS) {
+      clearInterval(checkTimer);
+      checkTimer = undefined;
+      const dlg = $('#settings') as HTMLDialogElement;
+      if (dlg.open && dlg.dataset.view === 'recent') $('#check-line').innerHTML = await checkLine(new Date());
+      return;
+    }
+    if (document.visibilityState === 'visible') void lookForNewData();
+  }, 20_000);
+}
+
+/** Has the published card file changed since this page loaded it? Then load it (between cards). */
+async function lookForNewData() {
+  if (!app.dataTag || Date.now() - lastDataLook < 15_000) return;
+  lastDataLook = Date.now();
+  let tag: string | null = null;
+  try {
+    const r = await fetch('data/stamp.json', { cache: 'no-store' });
+    if (r.ok) tag = ((await r.json()) as { cards?: string }).cards ?? null;
+  } catch { return; } // offline
+  if (!tag || tag === app.dataTag) return;
+  // Never reload twice for the same file version (if the two answers ever name it differently).
+  if (sessionStorage.getItem('data_reload') === tag) return;
+  sessionStorage.setItem('data_reload', tag);
+  const dlg = $('#settings') as HTMLDialogElement;
+  if (dlg.open && dlg.dataset.view === 'recent') sessionStorage.setItem('reopen_recent', '1');
+  if (!app.sh || app.sh.done || app.sh.attempts === 0) location.reload();
+  else app.reloadWhenIdle = true;
+}
+
+function setupGameCheck() {
+  const onOpen = () => {
+    if (document.visibilityState !== 'visible') return;
+    void lookForNewData();
+    void checkGames(false);
+  };
+  document.addEventListener('visibilitychange', onOpen);
+  onOpen();
+  void getMeta<number>(app.db, 'gamecheck_last').then((last) => { if (last && Date.now() - last < EXPECT_MS) watchForData(); });
+  if (sessionStorage.getItem('reopen_recent')) {
+    sessionStorage.removeItem('reopen_recent');
+    void openRecent();
+  }
+}
+
+async function checkSettingsHtml(): Promise<string> {
+  const cfg = await getMeta<CheckConfig>(app.db, 'gamecheck');
+  const repo = cfg?.repo ?? codeRepo(location);
+  const devApi = BUILD_ID === 'dev'
+    ? `<label class="muted small">API address (testing only)<input type="text" id="check-api" value="${esc(cfg?.api ?? CHECK_API)}"></label>` : '';
+  return `
+    <h3>Check for new games</h3>
+    <p class="muted small">New games normally become cards once a night. With a token here, the app asks GitHub to check when you open it (at most every 10 minutes) and from Menu → Recent games; a game you just finished is ready about 6 minutes later.
+      The token can only start that check in <b>${esc(repo)}</b> (“Actions: read and write” on that one repository). It can’t change code, data or your reviews, and it stays on this device.</p>
+    <p id="check-status" class="small">${cfg?.token ? `On. Token saved, ends …${esc(cfg.token.slice(-4))}.` : 'Off.'}</p>
+    <label class="muted small">Token ${cfg?.token ? '(paste a new one to replace it)' : ''}
+      <input type="text" id="check-token" name="check-key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+        data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="github_pat_…"></label>
+    ${devApi}
+    <div class="buttons">
+      <button id="check-save" class="primary">${cfg?.token ? 'Save and check now' : 'Turn on'}</button>
+      ${cfg?.token ? '<button id="check-remove" class="secondary">Remove token</button>' : ''}
+    </div>`;
+}
+
+function wireCheckSettings(dlg: HTMLDialogElement) {
+  const q = <T extends HTMLElement>(sel: string) => dlg.querySelector(sel) as T | null;
+  q('#check-save')?.addEventListener('click', async () => {
+    const old = await getMeta<CheckConfig>(app.db, 'gamecheck');
+    const token = q<HTMLInputElement>('#check-token')!.value.trim() || old?.token || '';
+    const api = q<HTMLInputElement>('#check-api')?.value.trim() || undefined;
+    const status = q('#check-status')!;
+    if (!token) { status.textContent = 'Paste the token first.'; return; }
+    const cfg: CheckConfig = { repo: old?.repo ?? codeRepo(location), token, ...(api && api !== CHECK_API ? { api } : {}) };
+    status.textContent = 'Asking GitHub…';
+    // The token is only saved once GitHub has accepted it (or when offline, to try later).
+    const res = await requestCheck(cfg);
+    if (!res.ok && res.kind !== 'offline') { status.textContent = res.message; return; }
+    await setMeta(app.db, 'gamecheck', cfg);
+    q<HTMLInputElement>('#check-token')!.value = '';
+    if (!res.ok) { status.textContent = `Saved (ends …${token.slice(-4)}). ${res.message}`; return; }
+    await setMeta(app.db, 'gamecheck_last', Date.now());
+    watchForData();
+    status.textContent = `On. GitHub accepted the token (ends …${token.slice(-4)}) and started a check.`;
+  });
+  q('#check-remove')?.addEventListener('click', async () => {
+    await setMeta(app.db, 'gamecheck', null);
+    dlg.close();
+    openSettings();
   });
 }
 

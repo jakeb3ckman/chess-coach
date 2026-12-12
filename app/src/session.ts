@@ -155,6 +155,65 @@ export function chooseSetCards(
   return { due: picked, fresh, waiting: due.length - picked.length };
 }
 
+// ---------------------------------------------------------------- recent-games sets (2.7.0)
+
+/** When a card's game ended, seconds since 1970 (older card files only have the date). */
+export function occTime(o: { t?: number; at: string }): number {
+  return o.t ?? Date.parse(`${o.at}T12:00:00Z`) / 1000;
+}
+
+export type RecentKind = 'fresh' | 'due' | 'again';
+
+/**
+ * Cards from games that ended at or after `since` (seconds), newest game first.
+ * A card is offered when it has not had its scheduling answer today and
+ *   fresh  it has never been trained, or
+ *   due    its review is due before the study day ends, or
+ *   again  I got it wrong in a game after I last trained it.
+ * A card trained since its game and not yet due is left alone: showing it again
+ * would only repeat what the schedule already covers.
+ */
+export function recentCards(
+  cards: AppCard[], states: Map<string, CardState>, now: Date, since: number, exclude: Set<string> = new Set(),
+): { id: string; kind: RecentKind; t: number; deck: AppCard['deck'] }[] {
+  const end = dayEnd(now).getTime();
+  const today = dayKey(now);
+  const out: { id: string; kind: RecentKind; t: number; deck: AppCard['deck']; i: number }[] = [];
+  cards.forEach((c, i) => {
+    if (exclude.has(c.id) || !c.occ.length) return;
+    const t = Math.max(...c.occ.map(occTime));
+    if (t < since) return;
+    const st = states.get(c.id);
+    let kind: RecentKind;
+    if (!st) kind = 'fresh';
+    else if (st.last_sched_day === today) return;
+    else if (st.fsrs.dueAt.getTime() < end) kind = 'due';
+    else if (t * 1000 > Date.parse(st.last_ts)) kind = 'again';
+    else return;
+    out.push({ id: c.id, kind, t, deck: c.deck, i });
+  });
+  out.sort((a, b) => b.t - a.t || a.i - b.i);
+  return out.map(({ id, kind, t, deck }) => ({ id, kind, t, deck }));
+}
+
+/** A set of at most `size` of those cards. New leak cards still count against the day's cap. */
+export function chooseRecentCards(
+  cards: AppCard[], states: Map<string, CardState>, now: Date, size: number, since: number, exclude: Set<string> = new Set(),
+  openingLimit = Infinity,
+): { ids: string[]; fresh: number; reviews: number; waiting: number } {
+  const all = recentCards(cards, states, now, since, exclude);
+  const ids: string[] = [];
+  let fresh = 0, opening = 0, usable = 0;
+  for (const c of all) {
+    if (c.kind === 'fresh' && c.deck === 'opening' && ++opening > openingLimit) continue;
+    usable++;
+    if (ids.length >= size) continue;
+    ids.push(c.id);
+    if (c.kind === 'fresh') fresh++;
+  }
+  return { ids, fresh, reviews: ids.length - fresh, waiting: usable - ids.length };
+}
+
 /** New cards already started today (their first event was today). */
 export function newStartedToday(states: Map<string, CardState>, day: string): number {
   let n = 0;

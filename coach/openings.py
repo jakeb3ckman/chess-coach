@@ -435,6 +435,7 @@ def _leak_card(b: chess.Board, epd: str, color: str, pos: dict, sc: dict, behind
     is the error move I played most often there; every occurrence of every error
     move is listed, so any of them counts as a habit."""
     import hashlib
+    from datetime import datetime
     from .classify import label as label_of
     best_score, _d, best_pv = pos["lines"][0]
     g, i = max(xs, key=lambda x: x[0]["ended_at"])
@@ -460,7 +461,8 @@ def _leak_card(b: chess.Board, epd: str, color: str, pos: dict, sc: dict, behind
                  "move_number": b.fullmove_number,
                  "record": {"w": res["win"], "d": res["draw"], "l": res["loss"]}},
         "occ": [{"link": game_link_at(gg, ii), "site": gg["site"], "move": gg["_m"][ii], "drop": behind[gg["_m"][ii]],
-                 "label": label_of(behind[gg["_m"][ii]], labels), "tc": gg["time_class"], "at": gg["ended_at"][:10]}
+                 "label": label_of(behind[gg["_m"][ii]], labels), "tc": gg["time_class"], "at": gg["ended_at"][:10],
+                 "t": int(datetime.fromisoformat(gg["ended_at"].replace("Z", "+00:00")).timestamp())}
                 for gg, ii in sorted(xs, key=lambda x: x[0]["ended_at"], reverse=True)],
         "opening": g.get("_group"),
         "right": sorted((u for u, d in behind.items() if d <= os_["right_within"]), key=lambda u: behind[u]),

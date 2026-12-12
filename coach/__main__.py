@@ -59,7 +59,8 @@ def main(argv=None):
     q.add_argument("--budget-minutes", type=float, default=120)
     q.add_argument("--commit", action="store_true")
     q.add_argument("--no-push", action="store_true")
-    sub.add_parser("pending", help="print how many games and position searches are still waiting")
+    pe = sub.add_parser("pending", help="print how many games and position searches are still waiting")
+    pe.add_argument("--games", action="store_true", help="count only games waiting for analysis")
     sub.add_parser("versions", help="print installed versions")
     args = p.parse_args(argv)
 
@@ -91,7 +92,7 @@ def main(argv=None):
     elif args.cmd == "build":
         print(json.dumps(build_all(store, settings, app_out=args.app_out), indent=1))
     elif args.cmd == "pending":
-        print(len(pending_games(store)) + len(pending_work(store, settings)))
+        print(len(pending_games(store)) + (0 if args.games else len(pending_work(store, settings))))
     elif args.cmd == "versions":
         print(json.dumps(versions(), indent=1))
 

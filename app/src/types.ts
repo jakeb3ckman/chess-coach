@@ -8,6 +8,7 @@ export interface Occurrence {
   label: 'mistake' | 'blunder' | 'inaccuracy';
   tc: 'bullet' | 'blitz' | 'rapid';
   at: string; // YYYY-MM-DD
+  t?: number; // when that game ended, seconds since 1970 (from 2.7.0; for the recent-games sets)
 }
 
 export interface GameMove {
@@ -52,6 +53,8 @@ export interface CardsFile {
   format: number;
   cards: AppCard[];
   opening_rules?: OpeningRules;
+  games_to?: number | null; // end of the latest analyzed game, seconds since 1970
+  latest_session?: { from: number; to: number; games: number } | null; // the most recent session of games
 }
 
 export type Status = 'remaining' | 'missed' | 'unsure' | 'known';

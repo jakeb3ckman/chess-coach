@@ -2,12 +2,24 @@
 # run the position pass on repeated opening positions, then rebuild cards. Resumable: each shard commits every 20 games and stops
 # starting new games after 5 hours; if games are still waiting, the workflow
 # starts itself again. Only one run at a time (concurrency group).
+#
+# Quick runs (added 2026-12-12): the app's "check for new games" starts one, and
+# so does the hourly timer. A quick run imports, and if no game is waiting for
+# analysis it stops there (about half a minute). Otherwise it analyzes the new
+# games with the same engine settings, skips the position pass (left to the
+# nightly run), rebuilds the cards and publishes the site.
 name: pipeline
 
 on:
   schedule:
-    - cron: "17 9 * * *"   # 09:17 UTC = 04:17 New York (winter)
-  workflow_dispatch: {}
+    - cron: "17 9 * * *"   # nightly, full: 09:17 UTC = 04:17 New York (winter)
+    - cron: "47 * * * *"   # hourly, quick (GitHub often starts timed runs late)
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: "Quick run: stop after the import when no new game is waiting; skip the position pass"
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # commit game + analysis files
@@ -24,6 +36,9 @@ jobs:
   import:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      quick: ${{ steps.todo.outputs.quick }}
+      go: ${{ steps.todo.outputs.go }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -33,6 +48,20 @@ jobs:
           version: ${{ env.UV_VERSION }}
       - run: uv sync --frozen
       - run: uv run python -m coach import
+      - name: Decide whether the rest of the run is needed
+        id: todo
+        env:
+          QUICK_INPUT: ${{ inputs.quick }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          quick=false
+          if [ "$QUICK_INPUT" = "true" ] || [ "$SCHEDULE" = "47 * * * *" ]; then quick=true; fi
+          left=$(uv run python -m coach pending --games)
+          go=true
+          if [ "$quick" = "true" ] && [ "$left" -eq 0 ]; then go=false; fi
+          echo "quick=$quick, games waiting for analysis: $left, continue: $go"
+          echo "quick=$quick" >> "$GITHUB_OUTPUT"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
       - name: Commit new games
         run: |
           git config user.name "github-actions[bot]"
@@ -45,6 +74,7 @@ jobs:
 
   analyze:
     needs: import
+    if: ${{ needs.import.outputs.go == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     strategy:
@@ -71,12 +101,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           uv run python -m coach analyze --shard ${{ matrix.shard }}/4 --workers "$(nproc)" --commit
       - name: Position pass, shard ${{ matrix.shard }} of 4 (repeated opening positions, write-once)
+        if: ${{ needs.import.outputs.quick != 'true' }}
         run: |
           uv run python -m coach positions --shard ${{ matrix.shard }}/4 --workers "$(nproc)" --commit --budget-minutes 30
 
   build:
-    needs: analyze
-    if: ${{ !cancelled() }}
+    needs: [import, analyze]
+    if: ${{ !cancelled() && needs.import.outputs.go == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -92,15 +123,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          left=$(uv run python -m coach pending)
-          echo "games still waiting: $left"
+          # A quick run leaves the position pass to the nightly run, so it only looks at games.
+          left=$(uv run python -m coach pending ${{ needs.import.outputs.quick == 'true' && '--games' || '' }})
+          echo "still waiting: $left"
           if [ "$left" -gt 0 ]; then
             gh workflow run pipeline.yml --ref "${{ github.ref_name }}"
           fi
 
   site:
-    needs: build
-    if: ${{ !cancelled() }}
+    needs: [import, build]
+    if: ${{ !cancelled() && needs.import.outputs.go == 'true' }}
     permissions:
       contents: read
       pages: write

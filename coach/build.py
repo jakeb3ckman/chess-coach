@@ -168,6 +168,24 @@ def game_link(occ: dict, my_color: str) -> str:
 APP_CARDS_FORMAT = 2
 
 
+def epoch(ended_at: str) -> int:
+    """A game's end time as seconds since 1970 (UTC), for the app's recent-games sets."""
+    from datetime import datetime
+    return int(datetime.fromisoformat(ended_at.replace("Z", "+00:00")).timestamp())
+
+
+def latest_session(loaded: list[dict]) -> dict | None:
+    """The most recent session of analyzed games (the Insights rule: each game
+    starts no more than 15 minutes after the previous one ended): when its first
+    and last game ended, and how many games. `loaded`: insights.load_games
+    records after build_insights numbered their sessions."""
+    if not loaded:
+        return None
+    last = max(loaded, key=lambda g: g["end"])
+    gs = [g for g in loaded if g["session"] == last["session"]]
+    return {"from": int(min(g["end"] for g in gs).timestamp()), "to": int(last["end"].timestamp()), "games": len(gs)}
+
+
 def app_cards(cards: list[dict]) -> dict:
     """The only card file the app downloads: just what a card needs, in the
     approved new-card order (list order = introduction order)."""
@@ -193,7 +211,7 @@ def app_cards(cards: list[dict]) -> dict:
             },
             "occ": [{"link": game_link(o, c["my_color"]), "site": o["game_id"].split(":")[0],
                      "move": o["my_move"], "drop": o["drop"], "label": o["label"],
-                     "tc": o["time_class"], "at": o["ended_at"][:10]} for o in c["occurrences"]],
+                     "tc": o["time_class"], "at": o["ended_at"][:10], "t": epoch(o["ended_at"])} for o in c["occurrences"]],
         } for c in cards],
     }
 
@@ -237,6 +255,9 @@ def build_all(store: Store, settings: dict, app_out=None) -> dict:
             if c["card_id"] in seen:
                 ac["seen"] = seen[c["card_id"]]
         app["cards"] = leak_cards + app["cards"]  # leak cards first; the app takes at most 3 new ones a day
+        # For the recent-games sets: the end of the latest analyzed game, and the latest session.
+        app["games_to"] = max((epoch(g["ended_at"]) for g in analyzed), default=None)
+        app["latest_session"] = latest_session(loaded)
         app["opening_rules"] = {k: settings["openings"][k] for k in ("right_within", "playable_within", "leak_cards_per_day")}
         Store.write_json_atomic(Path(app_out), app)
         Store.write_json_atomic(Path(app_out).with_name("app-openings.json"), openings)

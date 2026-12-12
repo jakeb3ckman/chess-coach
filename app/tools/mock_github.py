@@ -83,6 +83,18 @@ class H(BaseHTTPRequestHandler):
             STATE["private"] = True
         elif p == "/__admin/reset":
             STATE.update(files={}, revoked=False, private=True, commits=0, log=[])
+        elif p == "/repos/jakeb3ckman/chess-coach/actions/workflows/pipeline.yml/dispatches":
+            # "Check for new games": GitHub answers 204 with no body (422 for a bad ref or inputs).
+            if not self.authed():
+                return
+            b = self.body()
+            if b.get("ref") != "main" or set(b.get("inputs", {})) - {"quick"}:
+                return self.reply(422, {"message": "Unexpected inputs provided", "status": "422"})
+            STATE["log"].append(f"POST {p} {json.dumps(b, sort_keys=True)}")
+            self.send_response(204)
+            self.cors()
+            self.end_headers()
+            return
         else:
             return self.reply(404, {"message": "Not Found"})
         self.reply(200, {"ok": True})

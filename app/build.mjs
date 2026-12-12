@@ -62,7 +62,12 @@ function finish(id) {
     }
   }
   const cards = cardsArg ?? join(here, '..', 'data', 'derived', 'app-cards.json');
-  if (existsSync(cards)) cpSync(cards, join(dist, 'data', 'cards.json'));
+  if (existsSync(cards)) {
+    cpSync(cards, join(dist, 'data', 'cards.json'));
+    // A tiny file naming this version of the card file, so the open app can tell
+    // cheaply that new cards were published (it compares it with the file it loaded).
+    writeFileSync(join(dist, 'data', 'stamp.json'), JSON.stringify({ cards: createHash('sha256').update(readFileSync(cards)).digest('hex') }));
+  }
   else console.warn(`no card file at ${cards}; run: uv run python -m coach build --app-out data/derived/app-cards.json`);
   // Phase 3: the Openings and Insights files, written next to the card file by the same build.
   for (const name of ['openings', 'insights']) {

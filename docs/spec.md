@@ -1,6 +1,6 @@
 # Personal Chess Coach — Spec (v1, for review)
 
-Status: approved 2026-11-13 with the changes in section 8; Phase 3 sections added 2026-11-15; additions of 2026-11-16 in sections 6.1 and 6.3; sets of 10 and the Progress screen (2026-12-10, version 2.6.0) in sections 6.1 and 6.3.
+Status: approved 2026-11-13 with the changes in section 8; Phase 3 sections added 2026-11-15; additions of 2026-11-16 in sections 6.1 and 6.3; sets of 10 and the Progress screen (2026-12-10, version 2.6.0) in sections 6.1 and 6.3. Recent-games sets and quick pipeline runs (2026-12-12, version 2.7.0) under Additions in section 8.
 
 ## 1. What I checked before writing this
 
@@ -322,6 +322,14 @@ Leak-card record, colour tag, choice of new cards, clock lines, clean-solve time
 ### Additions (2026-12-10, version 2.6.0)
 
 Sets of at most 10 cards with reviews first (6.1); the Progress screen (6.3). No new engine work, no database or event-format change. `new_per_day` in `settings.toml` is no longer read by the app.
+
+### Additions (2026-12-12, version 2.7.0)
+
+- **Recent-games sets.** Menu → Recent games (also a button on the Set complete screen) starts a set from one of three windows: the latest session of games (the Insights rule: each game starts within 15 minutes of the previous one ending), the last 7 days, the last 14 days. A card belongs to a window when one of its games ended inside it. It is offered when it has not had its scheduling answer today and (a) it has never been trained, or (b) its review is due today, or (c) I made the mistake again in a game after I last trained it. A card trained since its game and not yet due is left out. The set is at most 10 cards, newest game first; the 3-a-day cap on new leak cards still holds. Starting one puts the current set aside: its unanswered cards are not lost, they come back in a later set. Reviews, scheduling and the event format are unchanged (a recent set is an ordinary `set` event).
+- **Published with the cards:** each game reference carries `t` (the game's end, seconds since 1970); the card file carries `games_to` (end of the latest analyzed game) and `latest_session` ({from, to, games}). `data/stamp.json` holds the SHA-256 of the card file.
+- **Quick pipeline runs.** The app does not call Chess.com and runs no engine. The same pipeline runs in a quick mode: import; if no game is waiting for analysis, stop (about half a minute); otherwise analyze the new games with the usual settings, skip the position pass (left to the nightly run), rebuild and publish. A quick run starts (a) hourly from a timer and (b) when the app asks.
+- **The app asking.** Optional, in Settings → Check for new games: a second token, limited to “Actions: read and write” on the code repository, kept on the device and sent only to GitHub in a header. With it the app asks for a quick run when it is opened (at most once every 10 minutes) and from the Recent games screen. This token cannot change code or data; the sync token is unchanged and still cannot reach the code repository. A token is saved only after GitHub accepts it.
+- **Picking up new cards.** While open, the app compares `data/stamp.json` with the card file it loaded: when the app is opened or brought back, and every 20 seconds for 12 minutes after a check. When they differ it reloads between cards (never in the middle of one).
 
 ## 9. Risks and unknowns
 

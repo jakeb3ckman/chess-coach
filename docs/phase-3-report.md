@@ -438,3 +438,40 @@ A "Week by week" table under "Month by month": the last 8 calendar weeks (Monday
 ### 2.6.2: arrows (2026-12-10)
 
 Every before/since comparison on the Progress screen now has an arrow: on the five measure cards (a large one beside the numbers), in the stage and kind tables, with a legend above. The arrow points the way the number moved and only when the change is clear: green for better, red for worse. "No clear change" gets a sideways arrow and "not enough games" a dash. The month and week tables have no arrows, because single months and weeks are not tested against chance. Tested: app suite 44 passed; checked in the browser at 393×852 on real data.
+
+## 15. Recent-games sets and checking for new games (version 2.7.0, 2026-12-12)
+
+### What changed
+
+- **Menu → Recent games.** Three choices, each with a card count: Latest games (your most recent run of games), Last 7 days, Last 14 days. Picking one starts a set of up to 10 cards from those games, newest game first.
+- **What goes in.** Cards you haven't trained, cards that are due, and cards where you made the same mistake again in a game after you last trained it. Cards you trained since the game and that aren't due yet are left out.
+- **Your current set is put aside, not lost.** Its unanswered cards come back in a later set. A card answered right and waiting for Next is saved as Next.
+- **New games reach the app faster.** GitHub now checks for new games every hour, not only at night. A check that finds nothing stops after the import.
+- **Optional: check when you open the app.** With a second token (Settings → Check for new games), opening the app asks GitHub to check right away. The app then loads the new cards by itself when they are published.
+- **The Recent games screen says how current the cards are** ("Cards include your games up to …") and when the last check was asked for.
+
+### Measured on 2026-12-12
+
+- Chess.com's monthly archive listed a game 17 minutes after it ended (cache time 5 seconds).
+- The last full run with new games took about 6 minutes: import 21 s, analysis 2 to 3.7 min, build 46 s, site about 70 s.
+- Local card file (3,422 games, latest game ended 2026-12-11 9:28 pm New York): latest session 1 game, 2 cards; last 7 days 91 cards; last 14 days 123 cards (before the leak cap and review state).
+
+### What I tested
+
+- Pipeline suite: 77 passed (new: latest session and game times). App suite: 50 passed (new: which cards a recent set takes, the cap of 10, the leak cap, the request the check sends, the 10-minute gap, wording of times).
+- Browser at 393×852, real card file, fresh device: Recent games listed 2 / 80 / 115 cards; "Last 7 days" started a set of 10, newest game first; after answering one card, "Latest games" started a set with the other card of that game and the count dropped by one; Set complete then offered a normal set of 10 with none of the answered cards.
+- Check for new games against the mock GitHub with test tokens: a bad token was refused and not saved; a good one was accepted and the mock received one request to start `pipeline.yml` with `quick: true` on `main`.
+- New cards: after I changed the local stamp file, the open app reloaded once within 25 seconds, reopened the Recent games screen, and did not reload again.
+
+### What I couldn't test
+
+- On the iPhone with real reviews.
+- The app's request against the real GitHub (it needs your token). The quick run itself was started from the command line: see below.
+- How late GitHub starts the hourly timer. GitHub does not promise the time; the nightly timer has been starting hours off its written time.
+
+### Things I'd flag
+
+- Without the second token, a game takes up to about an hour (plus GitHub's lateness) to reach the app. With it, about 6 minutes after you open the app.
+- A quick run skips the position pass, so a game's opening-leak evidence is complete only after the nightly run. Tactics cards from the game are complete right away.
+- The second token can start runs of the workflows in the code repository. It cannot edit them, the code, or any data.
+

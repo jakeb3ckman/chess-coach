@@ -107,3 +107,26 @@ def test_cards_seen_lists_every_game_that_reached_the_position():
     games[2]["ended_at"] = "2026-12-02T03:00:00Z"
     seen = cards_seen([card, other], games, SETTINGS)
     assert seen == {"c1": [["2026-10-02", "o"], ["2026-11-20", "r"], ["2026-12-01", "x"]]}
+
+
+def test_latest_session_and_game_times_for_the_recent_games_sets():
+    from coach.build import epoch, latest_session
+    from coach.insights import assign_sessions
+    assert epoch("1970-01-02T00:00:00Z") == 86400
+
+    def g(start, end):
+        s = datetime.fromisoformat(start).replace(tzinfo=timezone.utc)
+        e = datetime.fromisoformat(end).replace(tzinfo=timezone.utc)
+        return {"start": s, "end": e}
+    games = [g("2026-12-11T20:00:00", "2026-12-11T20:05:00"),
+             g("2026-12-12T16:00:00", "2026-12-12T16:03:00"),   # the latest session starts here ...
+             g("2026-12-12T16:10:00", "2026-12-12T16:14:00"),   # ... 7 minutes after the previous game ended
+             g("2026-12-12T16:20:00", "2026-12-12T16:22:00")]
+    assign_sessions(games)
+    s = latest_session(games)
+    assert s == {"from": epoch("2026-12-12T16:03:00Z"), "to": epoch("2026-12-12T16:22:00Z"), "games": 3}
+    assert latest_session([]) is None
+    # A game more than 15 minutes after the last one is a session of its own.
+    games.append(g("2026-12-12T17:00:00", "2026-12-12T17:02:00"))
+    assign_sessions(games)
+    assert latest_session(games)["games"] == 1
