@@ -52,7 +52,20 @@ interface RatingRow {
 }
 interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData }
 
-export interface PageCtx { db: IDBDatabase; byId: Map<string, AppCard>; onClose: () => void }
+export interface PageCtx {
+  db: IDBDatabase; byId: Map<string, AppCard>; onClose: () => void;
+  /** Refresh (2.7.1): how current the numbers are, and asking GitHub to check for new games. */
+  fresh?: {
+    line: () => Promise<string>; // HTML: "Includes your games up to …" and the state of the last check
+    canAsk: () => Promise<boolean>; // the "check for new games" token is set up
+    ask: () => Promise<string>; // '' when GitHub accepted the request, else what went wrong
+    openSettings: () => void;
+  };
+}
+
+let current: 'openings' | 'insights' | 'progress' | null = null;
+/** The page that is open now, if any (so it can be reopened after new numbers load). */
+export const openPageName = () => current;
 
 let ctx: PageCtx;
 let back: (() => void)[] = [];
@@ -69,6 +82,7 @@ async function load<T>(path: string): Promise<T> {
 
 export function openPage(which: 'openings' | 'insights' | 'progress', c: PageCtx) {
   ctx = c;
+  current = which;
   back = [];
   $('#app').classList.add('paged');
   $('#page').hidden = false;
@@ -81,6 +95,7 @@ export function openPage(which: 'openings' | 'insights' | 'progress', c: PageCtx
 }
 
 export function closePage() {
+  current = null;
   $('#app').classList.remove('paged');
   $('#page').hidden = true;
   $('#page-body').innerHTML = '';
@@ -456,6 +471,8 @@ async function showProgress() {
   }
   progressTc ??= defaultTc(p);
   const trained = trainedInGames(ctx.byId.values(), firstTrained(await allEvents(ctx.db)));
+  freshLine = (await ctx.fresh?.line()) ?? '';
+  canAsk = (await ctx.fresh?.canAsk()) ?? false;
   renderProgress(p, trained);
 }
 
@@ -467,6 +484,9 @@ function arrowHtml(c: Cmp, big = false): string {
   const a = arrow(c);
   return `<span class="arw v-${c.verdict}${big ? ' big' : ''}" role="img" aria-label="${a.label}">${a.glyph}</span>`;
 }
+
+let freshLine = '';
+let canAsk = false;
 
 function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGames>) {
   const t = p.tcs.find((x) => x.tc === progressTc) ?? p.tcs[0];
@@ -512,7 +532,12 @@ function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGam
     <td>${m.enough ? fmt(m.blunders) : 'too few'}</td><td>${m.enough ? fmt(m.lost, 2) : ''}</td><td>${m.enough && m.vs_rating !== null ? (m.vs_rating > 0 ? '+' : m.vs_rating < 0 ? '−' : '') + Math.abs(m.vs_rating).toFixed(1) : ''}</td></tr>`;
   frame('Progress', `
     <p class="muted small">Games up to <b>${p.updated ?? '–'}</b> · ${plural(p.games_7d, 'game')} in the last 7 days · ${plural(p.games_since, 'game')} since you started training on ${p.start} · ${plural(p.games, 'game')} in all.
-      Rebuilt every night from your new games and Stockfish’s stored analysis.</p>
+      Rebuilt from your new games and Stockfish’s stored analysis.</p>
+    ${ctx.fresh ? `<div class="refresh">
+      <p class="small" id="p-fresh">${freshLine}</p>
+      <div class="buttons"><button id="p-refresh" class="secondary">${canAsk ? 'Refresh: check for new games now' : 'Set up Refresh'}</button></div>
+      ${canAsk ? '' : '<p class="muted small">Refresh needs a one-time token so the app may ask GitHub to check for new games. Without it, new games arrive a few times a day.</p>'}
+    </div>` : ''}
     <h3>Ratings</h3>
     ${ratingsHtml() || '<p class="muted small">No rated games yet.</p>'}
     <h3>Your play, before and since ${p.start}</h3>
@@ -552,5 +577,15 @@ function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGam
     renderProgress(p, trained);
     body.scrollTop = y;
   }));
+  document.querySelector<HTMLButtonElement>('#p-refresh')?.addEventListener('click', async (e) => {
+    const f = ctx.fresh!;
+    const b = e.currentTarget as HTMLButtonElement; // read before the first await (it is null afterwards)
+    if (!(await f.canAsk())) return f.openSettings();
+    b.disabled = true;
+    $('#p-fresh').textContent = 'Asking GitHub…';
+    const msg = await f.ask();
+    $('#p-fresh').innerHTML = msg ? esc(msg) : (freshLine = await f.line());
+    b.disabled = false;
+  });
   $('#p-open').addEventListener('click', () => go(showOpenings, () => renderProgress(p, trained)));
 }

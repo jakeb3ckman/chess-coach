@@ -252,3 +252,8 @@ td.v-unclear, td.v-few { color: var(--muted); }
 .fact .big2 .lab { font-size: 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin: 4px 0; }
 .fact table.cmp td:last-child .arw { width: auto; margin-right: 2px; }
+
+.refresh { margin: 10px 0 4px; padding: 10px 12px; border: 1px solid #444; border-radius: 10px; }
+.refresh p { margin: 0 0 8px; }
+.refresh .buttons { margin: 0; }
+.refresh .buttons + p { margin: 8px 0 0; }

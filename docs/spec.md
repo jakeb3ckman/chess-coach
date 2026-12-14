@@ -331,6 +331,11 @@ Sets of at most 10 cards with reviews first (6.1); the Progress screen (6.3). No
 - **The app asking.** Optional, in Settings → Check for new games: a second token, limited to “Actions: read and write” on the code repository, kept on the device and sent only to GitHub in a header. With it the app asks for a quick run when it is opened (at most once every 10 minutes) and from the Recent games screen. This token cannot change code or data; the sync token is unchanged and still cannot reach the code repository. A token is saved only after GitHub accepts it.
 - **Picking up new cards.** While open, the app compares `data/stamp.json` with the card file it loaded: when the app is opened or brought back, and every 20 seconds for 12 minutes after a check. When they differ it reloads between cards (never in the middle of one).
 
+### Additions (2026-12-14, version 2.7.1)
+
+- **Refresh on the Progress screen.** A box under the header says how current the numbers are ("These numbers include your games up to …") and has one button. With the check token set up it asks GitHub for a quick pipeline run (the same request as Recent games); without it, it opens Settings at the token field. When new files are published the app reloads and reopens the page that was open.
+- **Timer.** Measured 2026-12-12 to 2026-12-14: GitHub started 5 of about 53 hourly quick runs. The timer now tries three times an hour (minutes 7, 27, 47); every timed run except the nightly one is a quick run. The token is the only way to get a check on demand.
+
 ## 9. Risks and unknowns
 
 - **Runner speed is assumed.** The time table could be off by 2×. Phase 1 measures it.

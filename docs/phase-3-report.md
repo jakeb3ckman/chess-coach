@@ -482,3 +482,10 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - A quick run skips the position pass, so a game's opening-leak evidence is complete only after the nightly run. Tactics cards from the game are complete right away.
 - The second token can start runs of the workflows in the code repository. It cannot edit them, the code, or any data.
 
+
+### 2.7.1: Refresh on the Progress screen (2026-12-14)
+
+- **Why the rating was stale.** The hourly timer added in 2.7.0 barely ran: GitHub started 5 of about 53 hourly runs between 2026-12-12 and 2026-12-14, with a gap of 11 hours on the 14th. No check token was set up on the phone, so nothing else asked for a check.
+- **What changed.** Progress has a Refresh box: how current the numbers are, and a button that asks GitHub to check for new games (needs the check token; without it the button opens Settings at the token field). After new numbers are published the app reloads and comes back to Progress. The timer now tries three times an hour.
+- **Tested.** App suite 50 passed. Browser at 393×852 with the mock GitHub and a test token: without a token the button opened Settings; with one, a tap sent one request and the box showed when it was asked; after I changed the local stamp file the app reloaded and reopened Progress. One bug found and fixed in testing (the button stayed disabled after a tap).
+- **Not tested.** On the iPhone; the button against the real GitHub (needs your token); whether three tries an hour makes GitHub's timer run more often.

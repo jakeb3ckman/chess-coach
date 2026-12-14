@@ -15,7 +15,7 @@ import {
 import { DEFAULT_RULES, judge, rightMoves } from './leak.ts';
 import { filterOk, filterOptions, type FilterOption, type NewFilter } from './filter.ts';
 import { cleanSolves, secs } from './times.ts';
-import { openPage, closePage } from './pages.ts';
+import { openPage, closePage, openPageName, type PageCtx } from './pages.ts';
 import { codeRepo, DEFAULT_API as CHECK_API, EXPECT_MS, mayAutoCheck, requestCheck, whenText, type CheckConfig } from './gamecheck.ts';
 import * as board from './board.ts';
 import {
@@ -472,7 +472,7 @@ function openMenu() {
     dlg.close();
     const go = b.dataset.go;
     if (go === 'train') showTrain();
-    else if (go === 'openings' || go === 'insights' || go === 'progress') openPage(go, { db: app.db, byId: app.byId, onClose: showTrain });
+    else if (go === 'openings' || go === 'insights' || go === 'progress') openPage(go, pageCtx());
     else if (go === 'settings') openSettings();
     else if (go === 'recent') openRecent();
   }));
@@ -558,7 +558,7 @@ async function showComplete() {
     <button id="from-recent" class="secondary">Set from recent games</button>
     ${set.cards.length ? '<button id="see-progress" class="secondary">See your progress</button>' : ''}</div>`;
   $('#from-recent').addEventListener('click', () => void openRecent());
-  $('#see-progress')?.addEventListener('click', () => openPage('progress', { db: app.db, byId: app.byId, onClose: showTrain }));
+  $('#see-progress')?.addEventListener('click', () => openPage('progress', pageCtx()));
   $('#another')?.addEventListener('click', async () => {
     $('#another').setAttribute('disabled', '');
     await startSet(set.round + 1, [...pick.due, ...pick.fresh]);
@@ -582,16 +582,30 @@ function recentChoices(now: Date) {
   return out;
 }
 
-async function checkLine(now: Date): Promise<string> {
+function pageCtx(): PageCtx {
+  return {
+    db: app.db, byId: app.byId, onClose: showTrain,
+    fresh: {
+      line: () => checkLine(new Date(), 'numbers'),
+      canAsk: async () => !!(await getMeta<CheckConfig>(app.db, 'gamecheck'))?.token,
+      ask: () => checkGames(true),
+      openSettings: () => void openSettings().then(() => document.querySelector('#check-token')?.scrollIntoView({ block: 'center' })),
+    },
+  };
+}
+
+async function checkLine(now: Date, what: 'cards' | 'numbers' = 'cards'): Promise<string> {
   const cfg = await getMeta<CheckConfig>(app.db, 'gamecheck');
-  const upTo = app.gamesTo ? `Cards include your games up to <b>${esc(whenText(app.gamesTo, now))}</b>.` : '';
-  if (!cfg?.token) return `${upTo} New games arrive once a night. To get them a few minutes after a game, set up “Check for new games” in Settings.`;
+  const W = what === 'cards' ? 'Cards include' : 'These numbers include';
+  const w = what === 'cards' ? 'cards' : 'numbers';
+  const upTo = app.gamesTo ? `${W} your games up to <b>${esc(whenText(app.gamesTo, now))}</b>.` : '';
+  if (!cfg?.token) return what === 'cards' ? `${upTo} New games arrive a few times a day. To get them a few minutes after a game, set up “Check for new games” in Settings.` : upTo;
   const last = await getMeta<number>(app.db, 'gamecheck_last');
   if (!last) return upTo;
   const at = whenText(last / 1000, now);
   return now.getTime() - last < EXPECT_MS
-    ? `${upTo} Asked for a check ${esc(at)}. New cards, if there are any, arrive about 6 minutes after that; this screen updates by itself.`
-    : `${upTo} Last check ${esc(at)}: no new cards came from it.`;
+    ? `${upTo} Asked for a check ${esc(at)}. New ${w}, if there are new games, arrive 6 to 8 minutes after that; this screen updates by itself.`
+    : `${upTo} Last check ${esc(at)}: no new games were found.`;
 }
 
 async function openRecent() {
@@ -677,6 +691,8 @@ function watchForData() {
       checkTimer = undefined;
       const dlg = $('#settings') as HTMLDialogElement;
       if (dlg.open && dlg.dataset.view === 'recent') $('#check-line').innerHTML = await checkLine(new Date());
+      const pf = document.querySelector('#p-fresh');
+      if (pf) pf.innerHTML = await checkLine(new Date(), 'numbers');
       return;
     }
     if (document.visibilityState === 'visible') void lookForNewData();
@@ -698,6 +714,8 @@ async function lookForNewData() {
   sessionStorage.setItem('data_reload', tag);
   const dlg = $('#settings') as HTMLDialogElement;
   if (dlg.open && dlg.dataset.view === 'recent') sessionStorage.setItem('reopen_recent', '1');
+  const page = openPageName();
+  if (page) sessionStorage.setItem('reopen_page', page);
   if (!app.sh || app.sh.done || app.sh.attempts === 0) location.reload();
   else app.reloadWhenIdle = true;
 }
@@ -711,6 +729,11 @@ function setupGameCheck() {
   document.addEventListener('visibilitychange', onOpen);
   onOpen();
   void getMeta<number>(app.db, 'gamecheck_last').then((last) => { if (last && Date.now() - last < EXPECT_MS) watchForData(); });
+  const page = sessionStorage.getItem('reopen_page');
+  if (page === 'openings' || page === 'insights' || page === 'progress') {
+    sessionStorage.removeItem('reopen_page');
+    openPage(page, pageCtx());
+  }
   if (sessionStorage.getItem('reopen_recent')) {
     sessionStorage.removeItem('reopen_recent');
     void openRecent();
@@ -724,7 +747,7 @@ async function checkSettingsHtml(): Promise<string> {
     ? `<label class="muted small">API address (testing only)<input type="text" id="check-api" value="${esc(cfg?.api ?? CHECK_API)}"></label>` : '';
   return `
     <h3>Check for new games</h3>
-    <p class="muted small">New games normally become cards once a night. With a token here, the app asks GitHub to check when you open it (at most every 10 minutes) and from Menu → Recent games; a game you just finished is ready about 6 minutes later.
+    <p class="muted small">New games normally become cards a few times a day. With a token here, the app asks GitHub to check when you open it (at most every 10 minutes) and from Menu → Recent games; a game you just finished is ready about 6 minutes later.
       The token can only start that check in <b>${esc(repo)}</b> (“Actions: read and write” on that one repository). It can’t change code, data or your reviews, and it stays on this device.</p>
     <p id="check-status" class="small">${cfg?.token ? `On. Token saved, ends …${esc(cfg.token.slice(-4))}.` : 'Off.'}</p>
     <label class="muted small">Token ${cfg?.token ? '(paste a new one to replace it)' : ''}
