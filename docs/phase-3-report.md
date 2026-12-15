@@ -530,3 +530,10 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **What changed.** Each point of the read that names blunders now shows those positions as small boards with both arrows and square names on the edges. The blunder cards lower down carry the same numbers.
 - **Tested.** App suite 58 passed (1 new). Browser at 393×852 on the real read of 2026-12-15: 12 boards drawn under the points, each with both arrows, two per row, no sideways scrolling.
 - **Not tested.** On the iPhone. A day with blunder boards in two time controls (boards are then left out by design).
+
+### 2.12.0: a third arrow for the reply (2026-12-15)
+
+- **What changed.** Blunder boards now show a blue arrow for Stockfish's reply to the move played, so the piece that does the damage is visible.
+- **Tested.** Pipeline suite 95 passed, app suite 58 passed. Browser at 393×852 on the real data of 2026-12-15: all 12 read boards have three arrows; blunder 3 shows the queen from d8 taking on d1.
+- **Not tested.** On the iPhone.
+

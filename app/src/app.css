@@ -274,4 +274,4 @@ td.v-unclear, td.v-few { color: var(--muted); }
 .read-boards figcaption { font-size: 13px; margin-bottom: 2px; }
 .read-boards .mini-board { width: 100%; margin: 0 0 4px; }
 .read-boards .samp { margin: 0; }
-.read-boards .red { color: #e07a7a; } .read-boards .green { color: #7fc98a; }
+.read-boards .red { color: #e07a7a; } .read-boards .blue { color: #7aa7e0; } .read-boards .green { color: #7fc98a; }

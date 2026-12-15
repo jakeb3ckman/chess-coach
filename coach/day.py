@@ -116,6 +116,8 @@ def _moment(m: dict) -> dict:
         after = chess.Board(fen)
         after.push(chess.Move.from_uci(m["my_move"]))
         out["reply"] = _san_line(after.fen(), m["refutation_line"], 1)
+        first = m["refutation_line"].split()[0] if isinstance(m["refutation_line"], str) else m["refutation_line"][0]
+        out["reply_uci"] = first  # 2.12.0: for the third arrow on the board
     return out
 
 

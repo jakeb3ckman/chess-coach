@@ -656,7 +656,7 @@ function renderToday(d: DayData) {
       const id = `rb-${key}-${n}`;
       readBoards.push({ id, m });
       return `<figure><figcaption><b>Blunder ${n}</b> · move ${m.move}</figcaption><div class="mini-board" id="${id}"></div>
-        <p class="samp"><span class="red">You: ${esc(m.played_san)}</span><br><span class="green">Stockfish: ${esc(m.line[0] ?? sanOf(m.fen, m.best))}</span></p></figure>`;
+        <p class="samp"><span class="red">You: ${esc(m.played_san)}</span>${m.reply?.length ? `<br><span class="blue">Then: ${esc(m.reply[0])}</span>` : ''}<br><span class="green">Stockfish: ${esc(m.line[0] ?? sanOf(m.fen, m.best))}</span></p></figure>`;
     }).join('')}</div>`;
   };
   const readList = (items: string[], key: string) => `<ul>${items.map((x, i) => `<li>${esc(x)}${paired(x, `${key}${i}`)}</li>`).join('')}</ul>`;
@@ -686,7 +686,7 @@ function renderToday(d: DayData) {
         <p class="stat">${esc(d.read.summary)}</p>${paired(d.read.summary, 's')}
         ${d.read.stands_out.length ? `<p class="tt">What stands out</p>${readList(d.read.stands_out, 'o')}` : ''}
         ${d.read.try_next.length ? `<p class="tt">Try in your next games</p>${readList(d.read.try_next, 'n')}` : ''}
-        ${readBoards.length ? `<p class="samp">Boards: the position before your move, from your side. Red arrow: your move. Green arrow: Stockfish’s move. The boards are your stored games, not drawn by AI.</p>` : ''}
+        ${readBoards.length ? `<p class="samp">Boards: the position before your move, from your side. Red arrow: your move. Blue arrow: Stockfish’s reply to your move, the move that punishes it. Green arrow: the move Stockfish wanted from you. The boards are your stored games, not drawn by AI.</p>` : ''}
         <p class="samp">Written by AI (Claude) at ${hm(d.read.at)} from the numbers and Stockfish lines on this screen. It was not shown the positions. Every move and number in it was checked against this screen’s data before it was published.</p>
       </div>` : ''}
     ${work.length ? `<h3>What to work on</h3>
@@ -717,7 +717,7 @@ function renderToday(d: DayData) {
         <p class="samp">Counted over all ${t.deep_blunders} deep-checked blunders of the day by fixed rules, from Stockfish’s stored moves and the rules of the board. One blunder can fit several rows; many fit none. No text here is written by AI.</p></div>
 ` : ''}
     <h3>The biggest swings</h3>
-    ${t.moments.length ? `<p class="muted small">The ${plural(t.moments.length, 'blunder')} that lost the most Win%, of ${t.deep_blunders} deep-checked that day (at most 2 per game). Red arrow: your move. Green arrow: Stockfish’s move.</p>
+    ${t.moments.length ? `<p class="muted small">The ${plural(t.moments.length, 'blunder')} that lost the most Win%, of ${t.deep_blunders} deep-checked that day (at most 2 per game). Red arrow: your move. Blue arrow: Stockfish’s reply to your move. Green arrow: the move Stockfish wanted from you.</p>
       ${ctx.train ? `<div class="buttons drill"><button id="d-drill" class="secondary"${drill ? '' : ' disabled'}>${drill ? `Drill this day’s games: ${plural(Math.min(drill, 10), 'card')}${drill > 10 ? ` of ${drill}` : ''}` : 'No cards left to drill from this day'}</button></div>` : ''}
       ${t.moments.map(moment).join('')}` : '<p class="muted small">No deep-checked blunders that day.</p>'}`);
   const body = $('#page-body');
@@ -727,7 +727,8 @@ function renderToday(d: DayData) {
     Chessground($(`#${id}`), {
       fen: m.fen, orientation: m.color, viewOnly: true, coordinates: true, animation: { enabled: false },
       drawable: { enabled: false, visible: true, autoShapes: [
-        { orig: c as Key, dest: e as Key, brush: 'green' }, { orig: a as Key, dest: b as Key, brush: 'red' }] },
+        { orig: c as Key, dest: e as Key, brush: 'green' }, { orig: a as Key, dest: b as Key, brush: 'red' },
+        ...(m.reply_uci ? [{ orig: uciSquares(m.reply_uci)[0] as Key, dest: uciSquares(m.reply_uci)[1] as Key, brush: 'blue' }] : [])] },
     });
   });
   body.querySelectorAll<HTMLButtonElement>('#d-tc button').forEach((b) => b.addEventListener('click', () => {

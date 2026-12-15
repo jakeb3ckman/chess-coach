@@ -11,7 +11,7 @@ export interface DayRating { site: 'chesscom' | 'lichess'; start: number | null;
 export interface Sitting { from: number; to: number; games: number; results: string; blunders: XN; lost_on_time: number }
 export interface Moment {
   url: string; color: 'white' | 'black'; move: number; fen: string; played: string; played_san: string; best: string;
-  line: string[]; wb: number; wa: number; drop: number; tags: string[]; clk: number | null; t: number; reply?: string[];
+  line: string[]; wb: number; wa: number; drop: number; tags: string[]; clk: number | null; t: number; reply?: string[]; reply_uci?: string;
   happened?: string; better?: string; // plain-language lines built by fixed rules (coach/explain.py)
 }
 export interface Pattern { id: string; x: number; queen?: number }
