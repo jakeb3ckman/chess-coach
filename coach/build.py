@@ -241,6 +241,10 @@ def build_all(store: Store, settings: dict, app_out=None) -> dict:
     insights["progress"] = build_progress(loaded, mistakes, settings)
     from .day import build_day
     insights["day"] = build_day(loaded, mistakes, settings)  # the Today screen
+    from .read import stored_read
+    read = stored_read(store.data, insights["day"])  # AI-written, shown only with the facts it was written from
+    if read:
+        insights["day"]["read"] = {k: read[k] for k in ("summary", "stands_out", "try_next", "model", "at")}
     if "progress" in openings:  # rating lines use every stored game, analyzed or not
         from .ratings import rating_lines
         openings["progress"]["ratings"] = rating_lines(list(store.iter_games()), settings)

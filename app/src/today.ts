@@ -25,11 +25,13 @@ export interface DayTc {
   deep_blunders: number; moments: Moment[]; tips: DayTip[];
   patterns?: Pattern[]; pattern_tips?: PatternTip[];
 }
+/** The AI-written read (coach/read.py): present only when it was written from exactly this day's facts. */
+export interface DayRead { summary: string; stands_out: string[]; try_next: string[]; model: string; at: number }
 export interface DayRules {
   danger: { min_moves: number; ratio: number }; thrown: { min_lost_on_time: number };
   rushing: { min_blunders: number }; tilt: { min_run: number }; pattern_min?: number;
 }
-export interface DayData { date: string; compare_days: number; from: number; to: number; rules: DayRules; tcs: DayTc[] }
+export interface DayData { date: string; compare_days: number; from: number; to: number; rules: DayRules; tcs: DayTc[]; read?: DayRead }
 
 /** Fixed titles. `per`: shown per 100 moves, or as a share in percent. */
 export const DAY_ROWS: Record<string, { title: string; what: string; x: string; n: string }> = {

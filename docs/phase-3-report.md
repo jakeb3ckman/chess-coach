@@ -507,3 +507,12 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **Tested.** Pipeline suite 88 passed (7 new), app suite 56 passed, type check clean. Rules run over all 11,728 stored deep-checked blunders without an error; 42 sampled lines read against their positions, which led to three corrections (trades are no longer described as losses; a defended piece is not counted as left hanging; a fork must attack a piece, not a pawn). Browser at 393×852: the box, tips and lines show.
 - **Not tested.** On the iPhone. Not every one of the 11,728 lines was read.
 
+
+### 2.10.0: the coach's read, written by AI (2026-12-14)
+
+- **What changed.** The Today screen can open with "Coach's read": a short summary, what stands out, and what to try next, written by Claude after each pipeline run that brings new games. Jake approved this on 2026-12-14 as a paid exception to the free-tiers rule.
+- **How it is kept honest.** Claude gets the day's counts and the rule-built blunder sentences, never the positions. Its answer is published only if every move, square and number in it appears in those facts. A read is shown only next to the exact numbers it was written from.
+- **Setup needed.** An Anthropic API key saved as the repository secret `ANTHROPIC_API_KEY`. Until then nothing is called and the box does not appear.
+- **Tested.** Pipeline suite 93 passed (5 new, with a stand-in for the API), app suite 57 passed. The check caught an invented move, an invented square, an invented number and overlong text in tests, and caught a stale number in a hand-written sample on real data. Browser at 393×852 with that sample: the box shows above "What to work on".
+- **Not tested.** A real request to the Claude API (no key yet), so the request shape, the cost per read and the writing quality are unverified. On the iPhone.
+

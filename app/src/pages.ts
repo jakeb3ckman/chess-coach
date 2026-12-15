@@ -666,6 +666,13 @@ function renderToday(d: DayData) {
       ${t.vs_expected.n ? `<p class="samp">Against the ratings: ${sgn(t.vs_expected.x)} games in ${plural(t.vs_expected.n, 'rated game')} (your score minus the score the two ratings predict).
         The ${d.compare_days} days before: ${sgn(t.prev_vs_expected.x)} in ${plural(t.prev_vs_expected.n, 'game')}.</p>` : ''}
     </div>
+    ${d.read ? `<h3>Coach’s read</h3>
+      <div class="fact read">
+        <p class="stat">${esc(d.read.summary)}</p>
+        ${d.read.stands_out.length ? `<p class="tt">What stands out</p><ul>${d.read.stands_out.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        ${d.read.try_next.length ? `<p class="tt">Try in your next games</p><ul>${d.read.try_next.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        <p class="samp">Written by AI (Claude) at ${hm(d.read.at)} from the numbers and Stockfish lines on this screen. It was not shown the positions. Every move and number in it was checked against this screen’s data before it was published.</p>
+      </div>` : ''}
     ${work.length ? `<h3>What to work on</h3>
       ${work.map((w, i) => `<div class="fact"><div class="tip first"><span class="tl">${i + 1} of ${work.length} · fixed text, picked by the day’s counts</span>${esc(w.text)}</div><p class="samp">${esc(w.why)}</p></div>`).join('')}` : ''}
     <p class="muted small">One day is a small sample, so nothing below is called better or worse. The tested comparisons are on the Progress screen.

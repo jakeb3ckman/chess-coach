@@ -61,6 +61,7 @@ def main(argv=None):
     q.add_argument("--no-push", action="store_true")
     pe = sub.add_parser("pending", help="print how many games and position searches are still waiting")
     pe.add_argument("--games", action="store_true", help="count only games waiting for analysis")
+    sub.add_parser("read", help="write the AI read of the latest day (needs ANTHROPIC_API_KEY; run after build)")
     sub.add_parser("versions", help="print installed versions")
     args = p.parse_args(argv)
 
@@ -93,6 +94,11 @@ def main(argv=None):
         print(json.dumps(build_all(store, settings, app_out=args.app_out), indent=1))
     elif args.cmd == "pending":
         print(len(pending_games(store)) + (0 if args.games else len(pending_work(store, settings))))
+    elif args.cmd == "read":
+        from .read import run as run_read
+        path = store.derived / "insights.json"
+        day = json.loads(path.read_text()).get("day") if path.exists() else None
+        print("read:", run_read(store.data, day))
     elif args.cmd == "versions":
         print(json.dumps(versions(), indent=1))
 

@@ -358,6 +358,16 @@ Sets of at most 10 cards with reviews first (6.1); the Progress screen (6.3). No
 - **What to work on** (2.9.1): the top of the Today screen shows up to three tips, pattern tips first (most frequent pattern first), then the other fixed tips; each with the count that triggered it. The rest stay under "More general advice". New pattern `bad_capture` (I took something defended with a piece worth more) with its own fixed tip.
 - **Known limits:** "nothing defended" does not see a defender standing behind another piece on the same line, and does not check pins. About 4 in 10 blunders get no "what happened" line and about 5 in 10 no line for Stockfish's move; those show Stockfish's moves only, as before.
 
+### Additions (2026-12-14, version 2.10.0): the coach's read, written by AI
+
+- **Decision (Jake, 2026-12-14):** "Add AI paragraphs", with Claude, paid per use. This is an approved exception to two earlier rules: "no AI-written text" and "free tiers only". Unchanged: every statement must rest on Stockfish's stored output; no new engine work; no review data leaves the device.
+- **What it is** (`coach/read.py`, command `coach read`): after a pipeline run has built the day's numbers, one request to the Claude API (model `claude-opus-5-5`, official `anthropic` SDK) asks for a summary (2 to 4 sentences), up to 3 points on what the blunders have in common, and up to 3 things to try next. Shown at the top of the Today screen as "Coach's read", labelled as written by AI.
+- **What the model is given:** facts only. The day's counts and rates, and for the 8 biggest blunders the rule-built sentences of `coach/explain.py` with Stockfish's stored moves. No positions, no game links, no account names. It cannot analyze a position because it never sees one.
+- **Check before publishing:** every chess move or square and every number in the answer must appear in the facts it was given, and the lengths must fit. A failed answer gets one retry with the problems listed; if that fails, or the model declines, nothing is published and the screen shows the rule-built sections only.
+- **Never stale:** the read is stored in `data/reads/<date>.json` with a hash of the facts. The build publishes it only while the day's facts still have that hash. The same hash also means no second request for the same facts, so a run without new games costs nothing.
+- **Key:** GitHub Actions secret `ANTHROPIC_API_KEY`, used only by the read step. Without it the step does nothing. An API error never fails the pipeline run.
+- **Limits:** the check proves that moves, squares and numbers come from the facts. It cannot prove that a sentence combines them correctly. That is why the label says AI and why the rule-built sections stay on the screen below it.
+
 ## 9. Risks and unknowns
 
 - **Runner speed is assumed.** The time table could be off by 2×. Phase 1 measures it.

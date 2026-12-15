@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Personal chess trainer built from my own games (pipeline)"
 requires-python = "==3.12.13"
 dependencies = [
+    "anthropic==2.21.0",
     "chess==1.11.2",
 ]
 
