@@ -366,7 +366,8 @@ Sets of at most 10 cards with reviews first (6.1); the Progress screen (6.3). No
 - **Check before publishing:** every chess move or square and every number in the answer must appear in the facts it was given, and the lengths must fit. A failed answer gets one retry with the problems listed; if that fails, or the model declines, nothing is published and the screen shows the rule-built sections only.
 - **Never stale:** the read is stored in `data/reads/<date>.json` with a hash of the facts. The build publishes it only while the day's facts still have that hash. The same hash also means no second request for the same facts, so a run without new games costs nothing.
 - **Key:** GitHub Actions secret `ANTHROPIC_API_KEY`, used only by the read step. Without it the step does nothing. An API error never fails the pipeline run.
-- **Limits:** the check proves that moves, squares and numbers come from the facts. It cannot prove that a sentence combines them correctly. That is why the label says AI and why the rule-built sections stay on the screen below it.
+- **Claim words (2.10.1, 2026-12-15):** the first real read said Stockfish took "an undefended piece" in a blunder whose facts said only "It takes the knight". The check now also covers claim words: undefended or free, already attacked, a defender, mate in one, a fork. A sentence that uses one and names blunders by number must be backed by the fact sentences of each of those blunders; with no blunder named, by at least one blunder of the day. A stored read is checked again on every build, so one written under an older check is not shown.
+- **Limits:** the check proves that moves, squares, numbers and those claim words come from the facts. It cannot prove that a sentence combines them correctly. That is why the label says AI and why the rule-built sections stay on the screen below it.
 
 ## 9. Risks and unknowns
 

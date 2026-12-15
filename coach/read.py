@@ -39,6 +39,7 @@ Rules, all strict:
 - Use only what is in FACTS. Do not add any chess claim of your own: no evaluations, no ideas about a position, no move that is not written in FACTS. You have not seen the positions.
 - Every number you write must appear in FACTS as written there. Do not calculate new numbers.
 - Write a move or a square only as it appears in FACTS.
+- Say that a piece was undefended, free, already attacked, a defender, forked, or that there was a mate in one, only about a blunder whose own sentences in FACTS say exactly that. "It takes the knight" does not mean the knight was undefended.
 - Speak to the player as "you". Plain words, short sentences, no jargon, no exclamation marks, no praise for its own sake.
 - One day is a small sample. Do not say the player is improving or getting worse in general; describe this day.
 
@@ -61,6 +62,44 @@ SCHEMA = {
 # A move in SAN or a bare square. Checked case-sensitively: "a3" and "Qxa3" are chess, "A3" is not.
 MOVE = re.compile(r"(?<![A-Za-z0-9])(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?(?![A-Za-z0-9])")
 NUMBER = re.compile(r"(?<![A-Za-z0-9.])\d+(?:\.\d+)?")
+
+
+# Claim words: (what the read may not say freely, what a blunder's own fact sentences must contain to back it).
+CLAIMS = [
+    ("undefended or free", re.compile(r"undefended|unprotected|not defended|nothing defend|no defender|\bfree\b|for nothing", re.I), ("nothing defended",)),
+    ("already attacked", re.compile(r"already (?:under attack|attacked)|under attack", re.I), ("already attacked",)),
+    ("a defender", re.compile(r"\bdefending\b|\bdefender\b", re.I), ("was defending it",)),
+    ("mate in one", re.compile(r"mate in (?:one|1)\b", re.I), ("mate in one", "mate in 1")),
+    ("a fork", re.compile(r"\bfork", re.I), ("and the same",)),
+]
+SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
+BLUNDER_REF = re.compile(r"\bblunders?\s+((?:\d+(?:\s*,\s*|\s+and\s+|\s*,\s*and\s+)?)+)", re.I)
+
+
+def _claims(parts: list[str], f: dict) -> list[str]:
+    """Claim words must be backed by the fact sentences of the blunders the same sentence names;
+    with no blunder named, by at least one blunder of the day."""
+    backing: dict[int, list[str]] = {}
+    for tc in f["time_controls"]:
+        for b in tc["biggest_blunders"]:
+            backing.setdefault(b["number"], []).append(
+                f"{b.get('what_happened') or ''} {b.get('what_stockfish_move_does') or ''}".lower())
+    problems = []
+    for part in parts:
+        for sentence in SENTENCE.split(part):
+            nums = [int(n) for ref in BLUNDER_REF.findall(sentence) for n in re.findall(r"\d+", ref)]
+            for name, pattern, needs in CLAIMS:
+                if not pattern.search(sentence):
+                    continue
+                ok = lambda texts: any(n in t for t in texts for n in needs)  # noqa: E731
+                if nums:
+                    bad = [n for n in nums if not ok(backing.get(n, []))]
+                    if bad:
+                        problems.append(f'"{sentence.strip()}" says "{name}" about blunder {", ".join(map(str, bad))}, '
+                                        f"but the sentences of that blunder in FACTS do not say so")
+                elif not ok([t for ts in backing.values() for t in ts]):
+                    problems.append(f'"{sentence.strip()}" says "{name}", but no blunder in FACTS says so')
+    return problems
 
 
 def _pct(r: dict) -> int | None:
@@ -140,7 +179,7 @@ def check(read: dict, f: dict) -> list[str]:
     for n in dict.fromkeys(NUMBER.findall(MOVE.sub(" ", text))):
         if n not in numbers_ok:
             problems.append(f'the number {n} is not in FACTS')
-    return problems
+    return problems + _claims([read["summary"], *read["stands_out"], *read["try_next"]], f)
 
 
 def _ask(client, messages: list[dict]) -> dict | None:
@@ -198,7 +237,9 @@ def stored_read(data: Path, day: dict | None) -> dict | None:
     if not p.exists():
         return None
     r = json.loads(p.read_text())
-    return r if r.get("hash") == facts_hash(facts(day)) else None
+    f = facts(day)
+    # Checked again on every build, so a read written under an older, looser check is not shown.
+    return r if r.get("hash") == facts_hash(f) and not check(r, f) else None
 
 
 def run(data: Path, day: dict | None) -> str:

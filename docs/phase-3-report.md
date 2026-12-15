@@ -516,3 +516,11 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **Tested.** Pipeline suite 93 passed (5 new, with a stand-in for the API), app suite 57 passed. The check caught an invented move, an invented square, an invented number and overlong text in tests, and caught a stale number in a hand-written sample on real data. Browser at 393×852 with that sample: the box shows above "What to work on".
 - **Not tested.** A real request to the Claude API (no key yet), so the request shape, the cost per read and the writing quality are unverified. On the iPhone.
 
+### 2.10.1: the read's check also covers claim words (2026-12-15)
+
+- **First real read.** Jake added the API key on 2026-12-15. The first read (25 bullet games) passed the check on the first try and cost about 2.4 cents (3,418 tokens in, 497 out, `claude-opus-5-5`).
+- **What a hand comparison found.** Numbers, moves, clock times and the run of four losses were correct. One sentence said Stockfish took "an undefended piece or pawn" in blunders 1, 2 and 4; the facts back that for 1 and 4 only.
+- **Fix.** Words such as undefended, free, already attacked, defender, mate in one and fork must be backed by the fact sentences of the blunders the same sentence names. Stored reads are checked again on every build.
+- **Tested.** Pipeline suite 95 passed (2 new). On the real first read the new check reports that one sentence and nothing else.
+- **Limit.** The list of claim words is fixed. A claim made in other words is not caught.
+

@@ -103,3 +103,26 @@ def test_a_stored_read_is_used_only_while_the_facts_are_the_same(tmp_path, monke
     assert run(tmp_path, day) == "read is up to date"   # same facts: no second call
     day["tcs"][0]["games"] = 39                          # a new game arrived: the old read is not shown
     assert stored_read(tmp_path, day) is None
+
+
+def test_claim_words_need_backing_from_the_blunders_the_sentence_names():
+    day = _day()
+    day["tcs"][0]["moments"][1] = {**day["tcs"][0]["moments"][1], "happened": "Their queen takes your bishop on d3.",
+                                   "better": "It takes the queen on c6."}
+    f = facts(day)
+    ok = {**GOOD, "stands_out": ["In blunder 1 Stockfish took an undefended queen."]}
+    assert check(ok, f) == []
+    bad = {**GOOD, "stands_out": ["In blunders 1 and 2 Stockfish took an undefended queen."]}
+    assert len(check(bad, f)) == 1 and "about blunder 2" in check(bad, f)[0]
+    # No blunder named: at least one blunder must back the word.
+    assert check({**GOOD, "try_next": ["Look for free pieces first."]}, f) == []
+    assert "no blunder in FACTS says so" in check({**GOOD, "try_next": ["Do not leave a piece under attack."]}, f)[0]
+    assert "mate in one" in check({**GOOD, "summary": "You won 25 games. In blunder 1 you allowed mate in one."}, f)[0]
+
+
+def test_a_stored_read_that_fails_todays_check_is_not_shown(tmp_path):
+    day = _day()
+    read = {**GOOD, "summary": "You allowed a fork in blunder 1.", "hash": facts_hash(facts(day))}
+    (tmp_path / "reads").mkdir()
+    (tmp_path / "reads" / "2026-12-14.json").write_text(json.dumps(read))
+    assert stored_read(tmp_path, day) is None
