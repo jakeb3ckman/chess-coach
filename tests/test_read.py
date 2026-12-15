@@ -126,3 +126,18 @@ def test_a_stored_read_that_fails_todays_check_is_not_shown(tmp_path):
     (tmp_path / "reads").mkdir()
     (tmp_path / "reads" / "2026-12-14.json").write_text(json.dumps(read))
     assert stored_read(tmp_path, day) is None
+
+
+def test_claims_are_matched_per_clause_so_a_correct_mixed_sentence_passes():
+    day = _day()
+    day["tcs"][0]["moments"][1] = {**day["tcs"][0]["moments"][1], "happened": None, "better": "Mate in 1: Qxc6#."}
+    f = facts(day)
+    # Real case, 2026-12-15: blunder 2 is a missed mate, blunder 1 a free piece. Said in two clauses: correct.
+    ok = {**GOOD, "stands_out": ["Blunder 2 missed Qxc6, and in blunder 1 Stockfish took a piece that nothing defended."]}
+    assert check(ok, f) == []
+    # Said about both at once: not backed for blunder 2.
+    bad = {**GOOD, "stands_out": ["Blunders 1 and 2 missed a mate or an undefended piece."]}
+    assert len(check(bad, f)) == 1 and "about blunder 2" in check(bad, f)[0]
+    # A number list with ", and" is not split apart.
+    listy = {**GOOD, "stands_out": ["In blunders 1, and 2 Stockfish took an undefended queen."]}
+    assert "about blunder 2" in check(listy, f)[0]

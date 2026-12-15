@@ -39,7 +39,7 @@ Rules, all strict:
 - Use only what is in FACTS. Do not add any chess claim of your own: no evaluations, no ideas about a position, no move that is not written in FACTS. You have not seen the positions.
 - Every number you write must appear in FACTS as written there. Do not calculate new numbers.
 - Write a move or a square only as it appears in FACTS.
-- Say that a piece was undefended, free, already attacked, a defender, forked, or that there was a mate in one, only about a blunder whose own sentences in FACTS say exactly that. "It takes the knight" does not mean the knight was undefended.
+- Say that a piece was undefended, free, already attacked, a defender, forked, or that there was a mate in one, only about a blunder whose own sentences in FACTS say exactly that. "It takes the knight" does not mean the knight was undefended. When you group blunders in one sentence, group only blunders that share the same fact; put a blunder with a different fact in its own sentence.
 - Speak to the player as "you". Plain words, short sentences, no jargon, no exclamation marks, no praise for its own sake.
 - One day is a small sample. Do not say the player is improving or getting worse in general; describe this day.
 
@@ -73,7 +73,10 @@ CLAIMS = [
     ("a fork", re.compile(r"\bfork", re.I), ("and the same",)),
 ]
 SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
-BLUNDER_REF = re.compile(r"\bblunders?\s+((?:\d+(?:\s*,\s*|\s+and\s+|\s*,\s*and\s+)?)+)", re.I)
+# A sentence can say different things about different blunders ("Blunder 3 missed Bf7#, and in blunders 4 and 5
+# Stockfish took a piece that nothing defended"), so claims are matched per clause. Not split: ", and 7" in a number list.
+CLAUSE = re.compile(r";\s+|,\s+(?:and|but|while|whereas)\s+(?!\d)")
+BLUNDER_REF = re.compile(r"\bblunders?\s+((?:\d+(?:\s*,\s*and\s+|\s*,\s*|\s+and\s+)?)+)", re.I)
 
 
 def _claims(parts: list[str], f: dict) -> list[str]:
@@ -86,7 +89,7 @@ def _claims(parts: list[str], f: dict) -> list[str]:
                 f"{b.get('what_happened') or ''} {b.get('what_stockfish_move_does') or ''}".lower())
     problems = []
     for part in parts:
-        for sentence in SENTENCE.split(part):
+        for sentence in (c for s in SENTENCE.split(part) for c in CLAUSE.split(s)):
             nums = [int(n) for ref in BLUNDER_REF.findall(sentence) for n in re.findall(r"\d+", ref)]
             for name, pattern, needs in CLAIMS:
                 if not pattern.search(sentence):

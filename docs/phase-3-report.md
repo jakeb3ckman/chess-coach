@@ -537,3 +537,10 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **Tested.** Pipeline suite 95 passed, app suite 58 passed. Browser at 393×852 on the real data of 2026-12-15: all 12 read boards have three arrows; blunder 3 shows the queen from d8 taking on d1.
 - **Not tested.** On the iPhone.
 
+### 2.12.1: the claim check works per clause (2026-12-15)
+
+- **What went wrong.** After 3 new games, both attempts at a read were rejected, so no read was shown. The second attempt was correct: "Blunder 3 missed Bf7#, and in blunders 4, 5 and 7 Stockfish took a piece that nothing defended." The check applied "nothing defended" to every blunder in the sentence, including blunder 3.
+- **Fix.** Claim words are matched to the blunders in the same clause, not the whole sentence. The instructions to the model now ask for one sentence per kind of fact. A number list written "1, 2, and 4" is read in full.
+- **Tested.** Pipeline suite 96 passed (1 new, built from the two real rejected sentences: the correct one passes, the ambiguous one still fails).
+- **Cost of the miss.** About 5 cents for the two rejected attempts.
+
