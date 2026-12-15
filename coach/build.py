@@ -241,6 +241,8 @@ def build_all(store: Store, settings: dict, app_out=None) -> dict:
     insights["progress"] = build_progress(loaded, mistakes, settings)
     from .day import build_day
     insights["day"] = build_day(loaded, mistakes, settings)  # the Today screen
+    from .endgames import build_endgames
+    insights["endgames"] = build_endgames(((g, store.load_analysis(g)) for g in analyzed), mistakes)  # the Endgames screen
     from .read import stored_read
     read = stored_read(store.data, insights["day"])  # AI-written, shown only with the facts it was written from
     if read:

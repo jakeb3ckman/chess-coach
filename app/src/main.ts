@@ -3,6 +3,7 @@
 import { Chessground } from '@lichess-org/chessground';
 import type { Api } from '@lichess-org/chessground/api';
 import type { Key } from '@lichess-org/chessground/types';
+import { arrow, arrows, BRUSHES, ring } from './arrows.ts';
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import {
   allEvents, eventsForCard, eventsForDay, getMeta, loadLegacySet, loadStates, openDb, outboxCount, replaceStates, saveAll, setMeta,
@@ -234,7 +235,7 @@ async function start() {
     draggable: { enabled: true, showGhost: true, distance: 3 },
     selectable: { enabled: true }, // tap a piece, then tap the target
     premovable: { enabled: false },
-    drawable: { enabled: false, visible: true },
+    drawable: { enabled: false, visible: true, brushes: BRUSHES },
   });
 
   const today = dayKey(new Date());
@@ -466,6 +467,7 @@ function openMenu() {
       <button data-go="today" class="secondary">Today</button>
       <button data-go="progress" class="secondary">Progress</button>
       <button data-go="openings" class="secondary">Openings</button>
+      <button data-go="endgames" class="secondary">Endgames</button>
       <button data-go="insights" class="secondary">Insights</button>
       <button data-go="settings" class="secondary">Settings</button>
       <button data-go="close" class="link">Close</button></div>`;
@@ -473,7 +475,7 @@ function openMenu() {
     dlg.close();
     const go = b.dataset.go;
     if (go === 'train') showTrain();
-    else if (go === 'openings' || go === 'insights' || go === 'progress' || go === 'today') openPage(go, pageCtx());
+    else if (go === 'openings' || go === 'insights' || go === 'progress' || go === 'today' || go === 'endgames') openPage(go, pageCtx());
     else if (go === 'settings') openSettings();
     else if (go === 'recent') openRecent();
   }));
@@ -962,7 +964,7 @@ async function onMove(orig: Key, dest: Key) {
 function toolShapes(): DrawShape[] {
   const sh = app.sh!;
   const shapes: DrawShape[] = [];
-  if (sh.hinted) shapes.push({ orig: sh.card.solution.slice(0, 2) as Key, brush: 'green' });
+  if (sh.hinted) shapes.push(...ring(sh.card.solution.slice(0, 2), 'best'));
   return shapes;
 }
 
@@ -995,7 +997,7 @@ async function onMyMove() {
   await commit([ev('mymove', {})]);
   const g = sh.card.game.move;
   $('#toolnote').textContent = `In the game you played ${sanOf(sh.card.fen, g)}.`;
-  setPosition(sh.card.fen, sh.card.prev, true, [...toolShapes(), { orig: g.slice(0, 2) as Key, dest: g.slice(2, 4) as Key, brush: 'red' }]);
+  setPosition(sh.card.fen, sh.card.prev, true, [...toolShapes(), ...arrow(g, 'mine')]);
 }
 
 async function onSolution() {
@@ -1165,13 +1167,11 @@ function view(line: 'best' | 'ref', idx: number) {
   const steps = sh.lines[line];
   idx = Math.max(-1, Math.min(steps.length - 1, idx));
   sh.view = { line, idx };
-  const arrow = (u: string, brush: string): DrawShape => ({ orig: u.slice(0, 2) as Key, dest: u.slice(2, 4) as Key, brush });
   if (idx === -1 && line === 'best') {
-    const shapes = [arrow(card.solution, 'green'), arrow(card.game.move, 'red')];
-    if (sh.attempt && sh.attempt !== card.solution && sh.attempt !== card.game.move) shapes.push(arrow(sh.attempt, 'yellow'));
-    setPosition(card.fen, card.prev, false, shapes);
+    const tried = sh.attempt && sh.attempt !== card.solution && sh.attempt !== card.game.move ? sh.attempt : null;
+    setPosition(card.fen, card.prev, false, arrows([[card.solution, 'best'], [card.game.move, 'mine'], ...(tried ? [[tried, 'tried'] as [string, 'tried']] : [])]));
   } else if (idx === -1) {
-    setPosition(afterGameMove(card), card.game.move, false, steps[0] ? [arrow(steps[0].uci, 'red')] : []);
+    setPosition(afterGameMove(card), card.game.move, false, steps[0] ? arrow(steps[0].uci, 'reply') : []);
   } else {
     setPosition(steps[idx].fenAfter, steps[idx].uci, false);
   }

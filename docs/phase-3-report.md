@@ -551,3 +551,10 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **Tested.** App suite 58 passed. Browser at 393×852 on real data: 20 boards, no label overlaps a board, every label is centred on its row or column for both colours, three arrows each, no sideways scrolling.
 - **Not tested.** On the iPhone.
 
+### 2.13.0: Endgames screen and new arrow colours (2026-12-15)
+
+- **What changed.** New screen under Menu, Endgames: results by type of endgame against what Stockfish said the positions were worth, the clock at the start, blunders against the opponents' in the same endgames, and example boards. Arrows on all boards are now orange, white and blue with dark edges, for higher contrast.
+- **First numbers (3,561 games).** 960 reached an endgame. Clearly poor: bishops and knights (−16.3 points per 100 games, 100 games), rooks with bishops or knights (−8.0, 487), queens with other pieces (−6.0, 499). With clearly less time at the start (581 games): −23.5; with more time (179): +24.9.
+- **Tested.** Pipeline suite 108 passed (12 new), app suite 62 passed (4 new). All other parts of insights.json are unchanged by the new code. Browser at 393×852 on real data: Endgames in all four time controls, Today, and a training card with hint, wrong try and solution; no sideways scrolling.
+- **Not tested.** On the iPhone.
+

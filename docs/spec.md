@@ -378,6 +378,16 @@ Sets of at most 10 cards with reviews first (6.1); the Progress screen (6.3). No
 - **Labels outside the board (2.12.2, 2026-12-15):** on the Today boards the file letters and rank numbers sit outside the edges, so no piece covers them. The training board keeps its labels inside.
 - **Limit:** the read numbers blunders per time control. Boards are paired only when exactly one time control of the day has blunder boards; otherwise the read shows as text only.
 
+### Additions (2026-12-15, version 2.13.0): Endgames screen and arrow colours
+
+- **Request (2026-12-15):** a section that shows which types of endgame go well or poorly, with numbers behind it.
+- **Definition:** an endgame starts when at most 4 queens, rooks, bishops and knights are left on the whole board. Six types by which of those are left: none (king and pawns), rooks only, bishops and knights only, rooks with bishops or knights, queens only, queens with other pieces. A stretch of one type counts from 4 half-moves. A game counts once in every type it went through.
+- **Result measure:** points per 100 games minus the average Stockfish Win% at the start of the endgame. "Going well" or "going poorly" needs 50 games and a 95% interval (whole games resampled) that leaves out zero.
+- **Also shown:** results by who stood better at the start (Win% 75 and 25), blunder rate against the opponents' in the same endgames (pass 1 for both sides, Win% 10 to 90, judged from 500 moves each), losses on time, the result by clock at the start (one side with at least 25% more), and up to 2 boards per type (the costliest of the last 20 deep-checked blunders, one per game).
+- **Sources:** stored games and stored Stockfish output only (`coach/endgames.py`, key `endgames` in `insights.json`). No engine run and no AI text: wording and tips are fixed (`app/src/endgames.ts`).
+- **Limits:** the clock table shows that less time and worse results go together, not the cause. With several types tested at once, one can look clear by chance.
+- **Arrow colours:** on every board, orange is the move played, white is Stockfish's move, blue is Stockfish's reply, purple is another try on a card. Each has a dark edge; shorter arrows are drawn on top (`app/src/arrows.ts`). Chosen for contrast at small sizes; no meaning rests on red against green arrows.
+
 ## 9. Risks and unknowns
 
 - **Runner speed is assumed.** The time table could be off by 2×. Phase 1 measures it.

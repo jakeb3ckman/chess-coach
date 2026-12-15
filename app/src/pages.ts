@@ -5,11 +5,15 @@
 import { Chessground } from '@lichess-org/chessground';
 import { allEvents } from './db.ts';
 import { dayKey } from './day.ts';
-import { sanOf, uciSquares } from './chessutil.ts';
-import type { Key } from '@lichess-org/chessground/types';
+import { sanOf } from './chessutil.ts';
+import { ARROW_KEY, blunderArrows, BRUSHES } from './arrows.ts';
+import {
+  BAND_NAMES, CLOCK_GROUPS, CLOCK_TIP, END_TYPES, END_VERDICT, ranked, shortAnswer, signed1,
+  type Block, type EndgamesData, type EndTc, type EndType, type Verdict,
+} from './endgames.ts';
 import {
   CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, blunderRefs, momentTitle, patternName, readMoments, rate, rateText, ratingText, tagNames, tipWhy, workOn,
-  type DayData, type DayRow, type DayTc, type XN,
+  type DayData, type DayRow, type DayTc, type Moment, type XN,
 } from './today.ts';
 import {
   arrow, changeText, defaultTc, firstTrained, fmt, MEASURES, signed, trainedInGames, TYPE_NAMES, VERDICT, weekLabel,
@@ -55,7 +59,7 @@ interface RatingRow {
   site: 'chesscom' | 'lichess'; tc: 'bullet' | 'blitz' | 'rapid'; start: number | null; now: number; now_date: string;
   games: number; w: number; d: number; l: number; enough: boolean; opp_avg?: number; perf?: number; lo?: number; hi?: number;
 }
-interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData; day?: DayData | null }
+interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData; day?: DayData | null; endgames?: EndgamesData }
 
 export interface PageCtx {
   db: IDBDatabase; byId: Map<string, AppCard>; onClose: () => void;
@@ -70,7 +74,7 @@ export interface PageCtx {
   train?: { count: (since: number) => number; start: (since: number) => void };
 }
 
-type PageName = 'openings' | 'insights' | 'progress' | 'today';
+type PageName = 'openings' | 'insights' | 'progress' | 'today' | 'endgames';
 let current: PageName | null = null;
 /** The page that is open now, if any (so it can be reopened after new numbers load). */
 export const openPageName = () => current;
@@ -100,6 +104,7 @@ export function openPage(which: PageName, c: PageCtx) {
   if (which === 'openings') showOpenings();
   else if (which === 'progress') showProgress();
   else if (which === 'today') showToday();
+  else if (which === 'endgames') showEndgames();
   else showInsights();
 }
 
@@ -162,7 +167,7 @@ async function statusesFromLog(): Promise<Map<string, CardStatus>> {
 }
 
 const per100 = (b: Blund) => (b.moves ? (100 * b.blunders / b.moves).toFixed(1) : '–');
-const plural = (n: number, w: string) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
+const plural = (n: number, w: string, many = `${w}s`) => `${n.toLocaleString()} ${n === 1 ? w : many}`;
 
 function progressHtml(c: Color): string {
   const o = openings!;
@@ -632,6 +637,26 @@ async function showToday() {
   renderToday(f.day);
 }
 
+/** One blunder with its board, shared by Today and Endgames. `when`: the game's date or time. */
+function momentCard(m: Moment, id: string, prefix = '', when = `game ended ${hm(m.t)}`): string {
+  return `<div class="fact moment">
+    <h4>${prefix}${esc(momentTitle(m))}</h4>
+    <div class="mini-board small edged" id="${id}"></div>
+    ${m.happened ? `<p class="stat say"><span class="lab">What happened</span>${esc(m.happened)}</p>` : ''}
+    <p class="stat say"><span class="lab">Stockfish’s move</span><b>${esc(m.line[0] ?? sanOf(m.fen, m.best))}</b>${m.better ? `. ${esc(m.better)}` : ''}</p>
+    ${m.line.length > 1 ? `<p class="samp">Stockfish’s line: ${esc(m.line.join(' '))}</p>` : ''}
+    ${m.reply?.length ? `<p class="samp">Stockfish’s reply to ${esc(m.played_san)}: ${esc(m.reply[0])}</p>` : ''}
+    <p class="samp">Win% ${m.wb} → ${m.wa} · ${m.tags.length ? `${esc(tagNames(m.tags))} · ` : ''}${m.clk === null ? '' : `${m.clk < 10 ? m.clk.toFixed(1) : Math.round(m.clk)} s on your clock · `}${when} · <a href="${esc(m.url)}" target="_blank" rel="noopener">open the game</a></p>
+  </div>`;
+}
+
+function drawMoments(list: { id: string; m: Moment }[]) {
+  list.forEach(({ id, m }) => Chessground($(`#${id}`), {
+    fen: m.fen, orientation: m.color, viewOnly: true, coordinates: true, animation: { enabled: false },
+    drawable: { enabled: false, visible: true, brushes: BRUSHES, autoShapes: blunderArrows(m) },
+  }));
+}
+
 function renderToday(d: DayData) {
   const t = d.tcs.find((x) => x.tc === todayTc) ?? d.tcs[0];
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -656,19 +681,11 @@ function renderToday(d: DayData) {
       const id = `rb-${key}-${n}`;
       readBoards.push({ id, m });
       return `<figure><figcaption><b>Blunder ${n}</b> · move ${m.move}</figcaption><div class="mini-board edged" id="${id}"></div>
-        <p class="samp"><span class="red">You: ${esc(m.played_san)}</span>${m.reply?.length ? `<br><span class="blue">Then: ${esc(m.reply[0])}</span>` : ''}<br><span class="green">Stockfish: ${esc(m.line[0] ?? sanOf(m.fen, m.best))}</span></p></figure>`;
+        <p class="samp"><span class="a-mine">You: ${esc(m.played_san)}</span>${m.reply?.length ? `<br><span class="a-reply">Then: ${esc(m.reply[0])}</span>` : ''}<br><span class="a-best">Stockfish: ${esc(m.line[0] ?? sanOf(m.fen, m.best))}</span></p></figure>`;
     }).join('')}</div>`;
   };
   const readList = (items: string[], key: string) => `<ul>${items.map((x, i) => `<li>${esc(x)}${paired(x, `${key}${i}`)}</li>`).join('')}</ul>`;
-  const moment = (m: DayTc['moments'][number], i: number) => `<div class="fact moment">
-      <h4>${readMs.length && readMs === t.moments ? `Blunder ${i + 1} · ` : ''}${esc(momentTitle(m))}</h4>
-      <div class="mini-board small edged" id="mo-${i}"></div>
-      ${m.happened ? `<p class="stat say"><span class="lab">What happened</span>${esc(m.happened)}</p>` : ''}
-      <p class="stat say"><span class="lab">Stockfish’s move</span><b>${esc(m.line[0] ?? sanOf(m.fen, m.best))}</b>${m.better ? `. ${esc(m.better)}` : ''}</p>
-      ${m.line.length > 1 ? `<p class="samp">Stockfish’s line: ${esc(m.line.join(' '))}</p>` : ''}
-      ${m.reply?.length ? `<p class="samp">Stockfish’s reply to ${esc(m.played_san)}: ${esc(m.reply[0])}</p>` : ''}
-      <p class="samp">Win% ${m.wb} → ${m.wa} · ${m.tags.length ? `${esc(tagNames(m.tags))} · ` : ''}${m.clk === null ? '' : `${m.clk < 10 ? m.clk.toFixed(1) : Math.round(m.clk)} s on your clock · `}game ended ${hm(m.t)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">open the game</a></p>
-    </div>`;
+  const moment = (m: Moment, i: number) => momentCard(m, `mo-${i}`, readMs.length && readMs === t.moments ? `Blunder ${i + 1} · ` : '');
   frame('Today', `
     <p class="muted small">${isToday ? '' : `No games from today are in the app yet. This is your latest day with games.<br>`}<b>${dayLabel(d.date)}</b> · games that ended ${hm(d.from)} to ${hm(d.to)}.
       From your stored games and Stockfish’s stored analysis.</p>
@@ -686,7 +703,7 @@ function renderToday(d: DayData) {
         <p class="stat">${esc(d.read.summary)}</p>${paired(d.read.summary, 's')}
         ${d.read.stands_out.length ? `<p class="tt">What stands out</p>${readList(d.read.stands_out, 'o')}` : ''}
         ${d.read.try_next.length ? `<p class="tt">Try in your next games</p>${readList(d.read.try_next, 'n')}` : ''}
-        ${readBoards.length ? `<p class="samp">Boards: the position before your move, from your side. Red arrow: your move. Blue arrow: Stockfish’s reply to your move, the move that punishes it. Green arrow: the move Stockfish wanted from you. The boards are your stored games, not drawn by AI.</p>` : ''}
+        ${readBoards.length ? `<p class="samp">Boards: the position before your move, from your side. ${ARROW_KEY} The boards are your stored games, not drawn by AI.</p>` : ''}
         <p class="samp">Written by AI (Claude) at ${hm(d.read.at)} from the numbers and Stockfish lines on this screen. It was not shown the positions. Every move and number in it was checked against this screen’s data before it was published.</p>
       </div>` : ''}
     ${work.length ? `<h3>What to work on</h3>
@@ -717,24 +734,103 @@ function renderToday(d: DayData) {
         <p class="samp">Counted over all ${t.deep_blunders} deep-checked blunders of the day by fixed rules, from Stockfish’s stored moves and the rules of the board. One blunder can fit several rows; many fit none. No text here is written by AI.</p></div>
 ` : ''}
     <h3>The biggest swings</h3>
-    ${t.moments.length ? `<p class="muted small">The ${plural(t.moments.length, 'blunder')} that lost the most Win%, of ${t.deep_blunders} deep-checked that day (at most 2 per game). Red arrow: your move. Blue arrow: Stockfish’s reply to your move. Green arrow: the move Stockfish wanted from you.</p>
+    ${t.moments.length ? `<p class="muted small">The ${plural(t.moments.length, 'blunder')} that lost the most Win%, of ${t.deep_blunders} deep-checked that day (at most 2 per game). ${ARROW_KEY}</p>
       ${ctx.train ? `<div class="buttons drill"><button id="d-drill" class="secondary"${drill ? '' : ' disabled'}>${drill ? `Drill this day’s games: ${plural(Math.min(drill, 10), 'card')}${drill > 10 ? ` of ${drill}` : ''}` : 'No cards left to drill from this day'}</button></div>` : ''}
       ${t.moments.map(moment).join('')}` : '<p class="muted small">No deep-checked blunders that day.</p>'}`);
   const body = $('#page-body');
-  [...t.moments.map((m, i) => ({ id: `mo-${i}`, m })), ...readBoards].forEach(({ id, m }) => {
-    const [a, b] = uciSquares(m.played);
-    const [c, e] = uciSquares(m.best);
-    Chessground($(`#${id}`), {
-      fen: m.fen, orientation: m.color, viewOnly: true, coordinates: true, animation: { enabled: false },
-      drawable: { enabled: false, visible: true, autoShapes: [
-        { orig: c as Key, dest: e as Key, brush: 'green' }, { orig: a as Key, dest: b as Key, brush: 'red' },
-        ...(m.reply_uci ? [{ orig: uciSquares(m.reply_uci)[0] as Key, dest: uciSquares(m.reply_uci)[1] as Key, brush: 'blue' }] : [])] },
-    });
-  });
+  drawMoments([...t.moments.map((m, i) => ({ id: `mo-${i}`, m })), ...readBoards]);
   body.querySelectorAll<HTMLButtonElement>('#d-tc button').forEach((b) => b.addEventListener('click', () => {
     todayTc = b.dataset.v as DayTc['tc'];
     renderToday(d);
   }));
   wireFreshBox();
   document.querySelector('#d-drill')?.addEventListener('click', () => ctx.train!.start(d.from));
+}
+
+// ---------------------------------------------------------------- Endgames (2.13.0)
+
+let endTc: EndTc['tc'] = 'all';
+
+async function showEndgames() {
+  frame('Endgames', '<p class="muted">Loading…</p>');
+  let f: InsightsFile;
+  try {
+    f = await load<InsightsFile>('data/insights.json');
+  } catch {
+    frame('Endgames', '<p>The endgame numbers aren’t available offline yet. Open this screen once while online.</p>');
+    return;
+  }
+  if (!f.endgames?.tcs.length) {
+    frame('Endgames', '<p>Endgame numbers arrive with the next rebuild.</p>');
+    return;
+  }
+  renderEndgames(f.endgames);
+}
+
+function renderEndgames(e: EndgamesData) {
+  const t = e.tcs.find((x) => x.tc === endTc) ?? e.tcs[0];
+  const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  const min = e.rules.min_games;
+  const wdl = (r: { w: number; d: number; l: number }) => `${r.w}–${r.d}–${r.l}`;
+  const badge = (v: Verdict) => `<span class="badge v-${v}">${END_VERDICT[v]}</span>`;
+  const range = (r: { lo?: number; hi?: number }) => (r.lo === undefined ? '' : ` (95% interval ${signed1(r.lo)} to ${signed1(r.hi!)})`);
+  const bandTable = (b: Block) => `<table class="cmp"><thead><tr><th>At the start</th><th>Games</th><th>W–D–L</th><th>You scored</th></tr></thead><tbody>${b.bands.map((x) =>
+    `<tr><td>${BAND_NAMES[x.id]}</td><td>${x.n}</td><td>${wdl(x)}</td><td>${x.score === undefined ? '–' : `${Math.round(x.score)}%`}</td></tr>`).join('')}</tbody></table>`;
+  const moves = (b: Block) => {
+    const m = b.moves;
+    const say = m.verdict === 'worse' ? 'You blunder more than they do' : m.verdict === 'better' ? 'You blunder less than they do'
+      : m.verdict === 'unclear' ? 'No clear difference' : 'Too few moves to compare';
+    return `<p class="stat say"><span class="lab">Blunders per 100 moves, same endgames</span>You <b>${rateText(m.mine)}</b> · opponents <b>${rateText(m.theirs)}</b>. ${say}${range(m)}.</p>
+      <p class="samp">${m.mine.x} in ${plural(m.mine.n, 'move')}; opponents ${m.theirs.x} in ${m.theirs.n.toLocaleString()}.</p>`;
+  };
+  const boards: { id: string; m: Moment }[] = [];
+  const type = (x: EndType) => {
+    const n = END_TYPES[x.id] ?? { name: x.id, what: '', tip: '' };
+    return `<div class="fact pm"><h4>${esc(n.name)} ${badge(x.verdict)}</h4>
+      <p class="samp">${esc(n.what)} ${plural(x.n, 'game')}, ${wdl(x)} (won–drawn–lost).</p>
+      <p class="big2"><b>${signed1(x.diff!)}</b> <span class="lab">points per 100 games</span></p>
+      <p class="samp">You scored ${x.score!.toFixed(1)}; the positions were worth ${x.worth!.toFixed(1)}${range(x)}.</p>
+      ${bandTable(x)}
+      ${moves(x)}
+      <p class="samp">Lost on time: ${x.lot} of ${plural(x.l, 'loss', 'losses')}.</p>
+      ${x.verdict === 'worse' && n.tip ? `<div class="tip"><span class="tl">Tip · general advice, not computed from your games</span>${esc(n.tip)}</div>` : ''}
+      ${x.moments.length ? `<details data-type="${x.id}"><summary>Show ${x.moments.length === 1 ? 'a costly blunder' : `${x.moments.length} costly blunders`} on the board</summary>
+        ${x.moments.map((m, i) => {
+          const id = `eg-${x.id}-${i}`;
+          boards.push({ id, m });
+          return momentCard(m, id, '', new Date(m.t * 1000).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }));
+        }).join('')}</details>` : ''}
+    </div>`;
+  };
+  const less = t.clock.find((c) => c.id === 'less');
+  frame('Endgames', `
+    ${seg('e-tc', e.tcs.map((x) => [x.tc, `${cap(x.tc)} · ${x.n}`] as [string, string]), t.tc)}
+    <p class="muted small">${plural(t.n, 'game')} of ${t.played.toLocaleString()} reached an endgame: ${e.rules.pieces} or fewer pieces left on the whole board, not counting kings and pawns.</p>
+    <div class="fact"><h4>The short answer</h4>
+      <p class="samp">How to read the numbers: points per 100 games (a win is 1, a draw half) above or below what Stockfish’s Win% said the positions were worth when the endgame started. About 0 is what equal players on equal clocks get; −10 means 10 points lost per 100 games.</p>
+      <ul class="short">${shortAnswer(t, min).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+    <h3>Your clock when the endgame starts</h3>
+    <div class="fact"><table class="cmp"><thead><tr><th>Clock</th><th>Games</th><th>Against worth</th><th>Lost on time</th></tr></thead><tbody>${t.clock.map((c) =>
+      `<tr><td>${CLOCK_GROUPS[c.id]}</td><td>${c.n}</td><td>${c.diff === undefined ? '–' : signed1(c.diff)}${c.verdict === 'few' ? '<span class="k">too few to judge</span>' : `<span class="k">${signed1(c.lo!)} to ${signed1(c.hi!)}</span>`}</td><td>${c.lot}</td></tr>`).join('')}</tbody></table>
+      <p class="samp">More or less time: one side had at least ${Math.round(100 * (e.rules.clock_ratio - 1))}% more than the other. This shows that less time and worse results go together, not how much of it the clock causes.</p>
+      ${less?.verdict === 'worse' ? `<div class="tip"><span class="tl">Tip · general advice, not computed from your games</span>${CLOCK_TIP}</div>` : ''}</div>
+    <h3>By type of endgame</h3>
+    <p class="muted small">Worst first. “Going well” or “going poorly” is said from ${min} games, and only when the 95% interval leaves out zero (whole games resampled). A game counts in every type it went through.</p>
+    ${ranked(t.types).map(type).join('')}
+    <h3>All endgames together</h3>
+    <div class="fact"><p class="stat"><b>${signed1(t.diff!)}</b> points per 100 games${range(t)}: you scored ${t.score!.toFixed(1)}, the positions were worth ${t.worth!.toFixed(1)}.</p>
+      ${bandTable(t)}${moves(t)}<p class="samp">Lost on time: ${t.lot} of ${plural(t.l, 'loss', 'losses')}.</p></div>
+    <p class="muted small">You stood better: Win% 75 or more for you. You stood worse: under 25. Blunder: a move that loses 15 or more Win%, counted in positions still in the balance (Win% 10 to 90). Boards: the costliest of your last ${e.rules.examples_from} deep-checked blunders in that type, at most one per game. ${ARROW_KEY}</p>`);
+  const body = $('#page-body');
+  // Boards are drawn when their list is opened: a hidden board has no size to draw into.
+  body.querySelectorAll<HTMLDetailsElement>('details[data-type]').forEach((d) => d.addEventListener('toggle', () => {
+    if (d.open && !d.dataset.drawn) {
+      d.dataset.drawn = '1';
+      drawMoments(boards.filter((b) => b.id.startsWith(`eg-${d.dataset.type}-`)));
+    }
+  }));
+  body.querySelectorAll<HTMLButtonElement>('#e-tc button').forEach((b) => b.addEventListener('click', () => {
+    endTc = b.dataset.v as EndTc['tc'];
+    renderEndgames(e);
+  }));
 }

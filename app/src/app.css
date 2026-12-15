@@ -282,4 +282,7 @@ td.v-unclear, td.v-few { color: var(--muted); }
 .cg-wrap.mini-board.edged coords.ranks { left: -13px; width: 10px; }
 .cg-wrap.mini-board.edged coords.ranks coord { flex: 1 1 0; display: flex; align-items: center; justify-content: center; }
 .read-boards .samp { margin: 0; }
-.read-boards .red { color: #e07a7a; } .read-boards .blue { color: #7aa7e0; } .read-boards .green { color: #7fc98a; }
+.a-mine { color: #ffa033; } .a-reply { color: #7aa7e0; } .a-best { color: #fff; }
+/* 2.13.0: arrows at nearly full strength (chessground's default is .6), for contrast. */
+.cg-wrap .cg-shapes { opacity: .92; }
+.fact ul.short { margin: 4px 0 0; padding-left: 18px; } .fact ul.short li { margin: 6px 0; }
