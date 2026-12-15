@@ -685,7 +685,7 @@ function renderToday(d: DayData) {
       ${t.tips.map((p) => `<div class="fact"><div class="tip first"><span class="tl">Tip · general advice, fixed text</span>${esc(p.text)}</div><p class="samp">${esc(tipWhy(p.id, t, d.rules))}</p></div>`).join('')}` : ''}
     <h3>The biggest swings</h3>
     ${t.moments.length ? `<p class="muted small">The ${plural(t.moments.length, 'blunder')} that lost the most Win%, of ${t.deep_blunders} deep-checked that day (at most 2 per game). Red arrow: your move. Green arrow: Stockfish’s move.</p>
-      ${ctx.train ? `<div class="buttons"><button id="d-drill" class="secondary"${drill ? '' : ' disabled'}>${drill ? `Drill this day’s games: ${plural(Math.min(drill, 10), 'card')}${drill > 10 ? ` of ${drill}` : ''}` : 'No cards left to drill from this day'}</button></div>` : ''}
+      ${ctx.train ? `<div class="buttons drill"><button id="d-drill" class="secondary"${drill ? '' : ' disabled'}>${drill ? `Drill this day’s games: ${plural(Math.min(drill, 10), 'card')}${drill > 10 ? ` of ${drill}` : ''}` : 'No cards left to drill from this day'}</button></div>` : ''}
       ${t.moments.map(moment).join('')}` : '<p class="muted small">No deep-checked blunders that day.</p>'}`);
   const body = $('#page-body');
   t.moments.forEach((m, i) => {
