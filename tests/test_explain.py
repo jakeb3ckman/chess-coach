@@ -19,7 +19,7 @@ def test_taking_a_defended_piece_with_a_bigger_one():
     e = explain(_m("8/5Q2/2k5/pp1b4/8/n7/5PPP/6K1 w - - 0 1", "f7d5", "f7e8", "f7e8 c6c5 e8e7 c5c4 e7a3", "c6d5"))
     assert e["happened"] == "You took the bishop on d5 with your queen, and their king takes it back. That gives a queen for a bishop."
     assert e["better"] == "A check. Stockfish's line then takes the knight on a3 (Qxa3)."
-    assert e["kinds"] == ["into_capture"]
+    assert e["kinds"] == ["into_capture", "bad_capture"]
 
 
 def test_an_even_exchange_is_described_but_is_not_counted_as_a_piece_given_away():

@@ -106,6 +106,7 @@ export function defaultDayTc(d: DayData): DayTc['tc'] | null {
 /** Fixed row names for the patterns among the day's blunders (coach/explain.py, coach/day.py). */
 export const PATTERN_NAMES: Record<string, string> = {
   into_capture: 'You moved a piece to a square where it was taken',
+  bad_capture: 'Of those: you took something defended with a piece worth more',
   left_hanging: 'A piece of yours was already attacked, and was then taken',
   free_piece: 'Stockfish’s move was a capture of something nothing defended',
   fork: 'You allowed a check that also attacked a piece',
@@ -127,4 +128,11 @@ export function patternWhy(tip: PatternTip, t: DayTc, rules: DayRules): string {
   const n = tip.id === 'into_capture_queen' ? p.queen ?? 0 : p.x;
   const what = tip.id === 'into_capture_queen' ? 'You moved your queen to a square where it was taken' : PATTERN_NAMES[p.id] ?? p.id;
   return `Shown because this fits ${n} of the day’s ${t.deep_blunders} deep-checked blunders: “${what}” (the rule: ${rules.pattern_min ?? 3} or more).`;
+}
+
+/** "What to work on": up to `max` tips, the ones from the blunder patterns first, then the others. */
+export function workOn(t: DayTc, rules: DayRules, max = 3): { text: string; why: string }[] {
+  const out = (t.pattern_tips ?? []).map((p) => ({ text: p.text, why: patternWhy(p, t, rules) }));
+  for (const p of t.tips) out.push({ text: p.text, why: tipWhy(p.id, t, rules) });
+  return out.slice(0, max);
 }

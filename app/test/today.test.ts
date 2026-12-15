@@ -1,7 +1,7 @@
 // The Today screen's fixed wording and small helpers (src/today.ts). Bare counts only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayLabel, defaultDayTc, localIso, momentTitle, patternName, patternWhy, rate, rateText, tagNames, tipWhy, type DayData, type DayTc } from '../src/today.ts';
+import { dayLabel, defaultDayTc, localIso, momentTitle, patternName, patternWhy, rate, rateText, tagNames, tipWhy, workOn, type DayData, type DayTc } from '../src/today.ts';
 
 const xn = (x: number, n: number) => ({ x, n });
 const tc = (over: Partial<DayTc> = {}): DayTc => ({
@@ -56,4 +56,13 @@ test('pattern rows and their tips name the count behind them', () => {
     'Shown because this fits 9 of the day’s 134 deep-checked blunders: “You moved your queen to a square where it was taken” (the rule: 3 or more).');
   assert.match(patternWhy({ id: 'free_piece', pattern: 'free_piece', text: '' }, t, r), /fits 39 of the day’s 134/);
   assert.equal(patternWhy({ id: 'fork', pattern: 'fork', text: '' }, t, r), '');
+});
+
+test('what to work on: at most three, pattern tips first, each with its reason', () => {
+  const t = tc({ patterns: [{ id: 'free_piece', x: 39 }], pattern_tips: [{ id: 'free_piece', pattern: 'free_piece', text: 'P' }],
+    tips: [{ id: 'danger', text: 'A' }, { id: 'thrown', text: 'B' }, { id: 'tilt', text: 'C' }] });
+  const w = workOn(t, { ...rules, pattern_min: 3 });
+  assert.deepEqual(w.map((x) => x.text), ['P', 'A', 'B']);
+  assert.ok(w.every((x) => x.why.startsWith('Shown because')));
+  assert.deepEqual(workOn(tc(), rules), []);
 });

@@ -52,10 +52,11 @@ TIPS = {"danger": I.TIPS["danger"], "thrown": I.TIPS["thrown"], "rushing": C.TIP
 # from Stockfish's stored moves and board rules. A pattern's fixed tip is shown
 # when the pattern has at least PATTERN_MIN blunders that day.
 PATTERN_MIN = 3
-PATTERNS = ("into_capture", "left_hanging", "free_piece", "fork", "missed_mate", "allowed_mate")
+PATTERNS = ("into_capture", "bad_capture", "left_hanging", "free_piece", "fork", "missed_mate", "allowed_mate")
 PATTERN_TIPS = {
     "into_capture_queen": "Before every queen move, look at the square it lands on: can anything take it there?",
     "into_capture": "Before you let go of a piece, look at the square it lands on: can anything take it there?",
+    "bad_capture": "Before you capture, look at what takes back. Don't take a defended piece with a piece worth more.",
     "left_hanging": "When one of your pieces is attacked, deal with that first: move it, defend it, or take the attacker.",
     "free_piece": "Before each move, look for enemy pieces that nothing defends. If you can take one safely, take it.",
     "fork": "Before you move, look at your opponent's checks: does one of them also attack a piece of yours?",

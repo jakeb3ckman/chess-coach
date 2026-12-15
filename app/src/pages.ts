@@ -8,7 +8,7 @@ import { dayKey } from './day.ts';
 import { sanOf, uciSquares } from './chessutil.ts';
 import type { Key } from '@lichess-org/chessground/types';
 import {
-  CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, momentTitle, patternName, patternWhy, rate, rateText, ratingText, tagNames, tipWhy,
+  CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, momentTitle, patternName, rate, rateText, ratingText, tagNames, tipWhy, workOn,
   type DayData, type DayRow, type DayTc, type XN,
 } from './today.ts';
 import {
@@ -642,6 +642,9 @@ function renderToday(d: DayData) {
   const head = `<thead><tr><th></th><th>${isToday ? 'Today' : 'This day'}</th><th>${d.compare_days} days before</th></tr></thead>`;
   const sgn = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(1)}`;
   const drill = ctx.train?.count(d.from) ?? 0;
+  const work = workOn(t, d.rules);
+  const shown = new Set(work.map((w) => w.text));
+  const moreTips = t.tips.filter((p) => !shown.has(p.text));
   const moment = (m: DayTc['moments'][number], i: number) => `<div class="fact moment">
       <h4>${esc(momentTitle(m))}</h4>
       <div class="mini-board small" id="mo-${i}"></div>
@@ -663,6 +666,8 @@ function renderToday(d: DayData) {
       ${t.vs_expected.n ? `<p class="samp">Against the ratings: ${sgn(t.vs_expected.x)} games in ${plural(t.vs_expected.n, 'rated game')} (your score minus the score the two ratings predict).
         The ${d.compare_days} days before: ${sgn(t.prev_vs_expected.x)} in ${plural(t.prev_vs_expected.n, 'game')}.</p>` : ''}
     </div>
+    ${work.length ? `<h3>What to work on</h3>
+      ${work.map((w, i) => `<div class="fact"><div class="tip first"><span class="tl">${i + 1} of ${work.length} · fixed text, picked by the day’s counts</span>${esc(w.text)}</div><p class="samp">${esc(w.why)}</p></div>`).join('')}` : ''}
     <p class="muted small">One day is a small sample, so nothing below is called better or worse. The tested comparisons are on the Progress screen.
       In brackets: the counts behind each number. Compared with your ${plural(t.prev_games, `${t.tc} game`)} of the ${d.compare_days} days before.</p>
     <div class="fact"><h4>How the day went</h4>
@@ -681,13 +686,13 @@ function renderToday(d: DayData) {
         <td class="res">${esc(s.results)}</td><td>${rateText(s.blunders)}<span class="k"> (${s.blunders.x}/${s.blunders.n})</span></td></tr>`).join('')}</tbody></table>
       <p class="samp">A sitting: games that start within 15 minutes of the one before. Results in the order played.
         ${t.after_loss.w + t.after_loss.l + t.after_loss.d ? `The game straight after a loss, same sitting: ${t.after_loss.w} won, ${t.after_loss.l} lost${t.after_loss.d ? `, ${t.after_loss.d} drawn` : ''}.` : ''}</p></div>
-    ${t.tips.length ? `<h3>General advice</h3>
+    ${moreTips.length ? `<h3>More general advice</h3>
       <p class="muted small">Fixed texts, the same as on the Insights screen. Each one appears when a count from this day meets a fixed rule; the rule is written under it.</p>
-      ${t.tips.map((p) => `<div class="fact"><div class="tip first"><span class="tl">Tip · general advice, fixed text</span>${esc(p.text)}</div><p class="samp">${esc(tipWhy(p.id, t, d.rules))}</p></div>`).join('')}` : ''}
+      ${moreTips.map((p) => `<div class="fact"><div class="tip first"><span class="tl">Tip · general advice, fixed text</span>${esc(p.text)}</div><p class="samp">${esc(tipWhy(p.id, t, d.rules))}</p></div>`).join('')}` : ''}
     ${t.patterns?.some((p) => p.x) ? `<h3>What the blunders have in common</h3>
       <div class="fact"><table class="cmp"><thead><tr><th></th><th>Blunders</th></tr></thead><tbody>${t.patterns.filter((p) => p.x).map((p) => `<tr><td>${esc(patternName(p))}</td><td>${p.x}<span class="k"> of ${t.deep_blunders}</span></td></tr>`).join('')}</tbody></table>
         <p class="samp">Counted over all ${t.deep_blunders} deep-checked blunders of the day by fixed rules, from Stockfish’s stored moves and the rules of the board. One blunder can fit several rows; many fit none. No text here is written by AI.</p></div>
-      ${(t.pattern_tips ?? []).map((p) => `<div class="fact"><div class="tip first"><span class="tl">Tip · general advice, fixed text</span>${esc(p.text)}</div><p class="samp">${esc(patternWhy(p, t, d.rules))}</p></div>`).join('')}` : ''}
+` : ''}
     <h3>The biggest swings</h3>
     ${t.moments.length ? `<p class="muted small">The ${plural(t.moments.length, 'blunder')} that lost the most Win%, of ${t.deep_blunders} deep-checked that day (at most 2 per game). Red arrow: your move. Green arrow: Stockfish’s move.</p>
       ${ctx.train ? `<div class="buttons drill"><button id="d-drill" class="secondary"${drill ? '' : ' disabled'}>${drill ? `Drill this day’s games: ${plural(Math.min(drill, 10), 'card')}${drill > 10 ? ` of ${drill}` : ''}` : 'No cards left to drill from this day'}</button></div>` : ''}

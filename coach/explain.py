@@ -16,6 +16,8 @@ explain(m) takes one mistake record (build.derive_mistakes) and returns
 Patterns (KINDS):
   into_capture   I moved a piece to a square where Stockfish's reply takes it,
                  and I get less for it than it is worth
+  bad_capture    the into_capture cases where my move was itself a capture: I took
+                 something defended with a piece worth more
   free_piece     Stockfish's move was a capture of something nothing defended
   left_hanging   Stockfish's reply takes another piece of mine that was already
                  attacked before my move
@@ -30,7 +32,7 @@ import chess
 VALUES = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 100}
 NAMES = {chess.PAWN: "pawn", chess.KNIGHT: "knight", chess.BISHOP: "bishop", chess.ROOK: "rook",
          chess.QUEEN: "queen", chess.KING: "king"}
-KINDS = ("into_capture", "free_piece", "left_hanging", "fork", "missed_mate", "allowed_mate")
+KINDS = ("into_capture", "bad_capture", "free_piece", "left_hanging", "fork", "missed_mate", "allowed_mate")
 
 
 def _move(board: chess.Board, uci: str | None) -> chess.Move | None:
@@ -111,6 +113,8 @@ def _happened(board: chess.Board, mv: chess.Move, line_uci: str | None) -> tuple
         got = VALUES[mine_taken[0]] if mine_taken else 0
         loses = VALUES[moved] > got and (VALUES[taker] < VALUES[moved] or not then.attackers(me, reply.to_square))
         kinds = ["into_capture"] if loses else []
+        if loses and mine_taken:
+            kinds.append("bad_capture")
         if mine_taken:
             text = f"You took the {NAMES[mine_taken[0]]} on {sq(mv.to_square)} with your {NAMES[moved]}, and their {NAMES[taker]} takes it back."
             if loses:
