@@ -2,16 +2,16 @@
  "hash": "b2635154c40a8db0",
  "date": "2026-12-15",
  "model": "claude-opus-5-5",
- "at": 1797350566,
- "summary": "You played 25 bullet games and went 12 won, 13 lost, with your rating going from 435 to 420. You had a winning position in 11 games and won 6 of them, close to your 56 percent from before. Most of your biggest blunders came from winning positions, often with few seconds left. Your blunder rate was 18.7 per 100 moves, about the same as the 18.5 before.",
+ "at": 1797350997,
+ "summary": "You played 25 bullet games and went 12 won, 13 lost, ending at 420 after a high of 459. Your blunder rate of 18.7 per 100 moves was close to the 18.5 from before. What decided the day was winning positions that slipped away: you won 6 of 11 winning games, and most of your biggest blunders came from positions at 90 percent or higher. The last sitting ended with 4 losses in a row.",
  "stands_out": [
-  "Pieces already under attack got left there. In blunders 3 and 6 your queen on d1 was already attacked. In blunders 5 and 7 your bishop on f4 was. Left hanging came up 20 times.",
-  "Low clock hurt. Blunders 1, 2, 4, 5 and 7 came with under 10 seconds left. Your blunder rate was 50.0 per 100 moves at 10-20% clock, against 15.5 above 50%.",
-  "In game 3 you allowed mate in one twice in a row (blunders 1 and 2), throwing away a 98 percent position. Allowed mate came up 4 times on the day."
+  "Pieces left where they were already attacked: in blunder 3 and blunder 6 (game 1) your queen on d1 was already attacked, and in blunders 5 and 7 (game 2) your bishop on f4 was already attacked.",
+  "Game 3 went from 98 percent to 2 percent twice in a row: blunders 1 and 2 both allowed mate in one with cxd5#, with under 10 seconds on your clock.",
+  "Blunders rose as the clock ran down: 15.5 per 100 moves with over half your time left, 50.0 at 10-20%, and 44.4 under 10%."
  ],
  "try_next": [
-  "Before each move, check if any of your pieces is already attacked, starting with the queen. That alone would have changed blunders 3, 5, 6 and 7.",
-  "When you are winning, look for free pieces first. In blunders 1, 2 and 4 Stockfish just took an undefended piece or pawn, like Qxe3+ or Qxc5.",
-  "Your last sitting ended with four losses in a row. After two losses in a row, take a short break before the next game."
+  "Before each move, check if any of your pieces is already attacked, especially your queen. That would have caught blunders 3, 5, 6 and 7.",
+  "When you are winning, look at checks your opponent has before you move. Blunders 1 and 2 allowed mate in one.",
+  "Your last sitting ended with 4 straight losses. After two losses in a row, take a short break before the next game."
  ]
 }
