@@ -272,6 +272,14 @@ td.v-unclear, td.v-few { color: var(--muted); }
 .read-boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 10px -18px; }
 .read-boards figure { margin: 0; }
 .read-boards figcaption { font-size: 13px; margin-bottom: 2px; }
-.read-boards .mini-board { width: 100%; margin: 0 0 4px; }
+.read-boards .mini-board { width: calc(100% - 13px); margin: 0 0 18px 13px; }
+/* 2.12.2: square names outside the board, so no piece covers them. */
+.mini-board.small.edged { width: min(100% - 26px, 240px); margin-bottom: 20px; }
+.cg-wrap.mini-board.edged coords { font-size: 11px; opacity: 1; }
+.cg-wrap.mini-board.edged coords coord { color: var(--muted); padding: 0; }
+.cg-wrap.mini-board.edged coords.files { bottom: -14px; height: 12px; }
+.cg-wrap.mini-board.edged coords.files coord { flex: 1 1 0; text-align: center; }
+.cg-wrap.mini-board.edged coords.ranks { left: -13px; width: 10px; }
+.cg-wrap.mini-board.edged coords.ranks coord { flex: 1 1 0; display: flex; align-items: center; justify-content: center; }
 .read-boards .samp { margin: 0; }
 .read-boards .red { color: #e07a7a; } .read-boards .blue { color: #7aa7e0; } .read-boards .green { color: #7fc98a; }

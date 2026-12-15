@@ -544,3 +544,10 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **Tested.** Pipeline suite 96 passed (1 new, built from the two real rejected sentences: the correct one passes, the ambiguous one still fails).
 - **Cost of the miss.** About 5 cents for the two rejected attempts.
 
+### 2.12.2: square names outside the Today boards (2026-12-15)
+
+- **Why.** On Jake's iPhone screenshot the labels inside the boards were mostly hidden under pieces.
+- **What changed.** File letters and rank numbers sit outside the board edges on the Today screen. The read boards went from about 163 to 151 px wide. The training board is unchanged.
+- **Tested.** App suite 58 passed. Browser at 393×852 on real data: 20 boards, no label overlaps a board, every label is centred on its row or column for both colours, three arrows each, no sideways scrolling.
+- **Not tested.** On the iPhone.
+

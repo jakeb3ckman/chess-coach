@@ -655,14 +655,14 @@ function renderToday(d: DayData) {
       const m = readMs[n - 1];
       const id = `rb-${key}-${n}`;
       readBoards.push({ id, m });
-      return `<figure><figcaption><b>Blunder ${n}</b> · move ${m.move}</figcaption><div class="mini-board" id="${id}"></div>
+      return `<figure><figcaption><b>Blunder ${n}</b> · move ${m.move}</figcaption><div class="mini-board edged" id="${id}"></div>
         <p class="samp"><span class="red">You: ${esc(m.played_san)}</span>${m.reply?.length ? `<br><span class="blue">Then: ${esc(m.reply[0])}</span>` : ''}<br><span class="green">Stockfish: ${esc(m.line[0] ?? sanOf(m.fen, m.best))}</span></p></figure>`;
     }).join('')}</div>`;
   };
   const readList = (items: string[], key: string) => `<ul>${items.map((x, i) => `<li>${esc(x)}${paired(x, `${key}${i}`)}</li>`).join('')}</ul>`;
   const moment = (m: DayTc['moments'][number], i: number) => `<div class="fact moment">
       <h4>${readMs.length && readMs === t.moments ? `Blunder ${i + 1} · ` : ''}${esc(momentTitle(m))}</h4>
-      <div class="mini-board small" id="mo-${i}"></div>
+      <div class="mini-board small edged" id="mo-${i}"></div>
       ${m.happened ? `<p class="stat say"><span class="lab">What happened</span>${esc(m.happened)}</p>` : ''}
       <p class="stat say"><span class="lab">Stockfish’s move</span><b>${esc(m.line[0] ?? sanOf(m.fen, m.best))}</b>${m.better ? `. ${esc(m.better)}` : ''}</p>
       ${m.line.length > 1 ? `<p class="samp">Stockfish’s line: ${esc(m.line.join(' '))}</p>` : ''}
