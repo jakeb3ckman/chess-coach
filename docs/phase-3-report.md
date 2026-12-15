@@ -524,3 +524,9 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **Tested.** Pipeline suite 95 passed (2 new). On the real first read the new check reports that one sentence and nothing else.
 - **Limit.** The list of claim words is fixed. A claim made in other words is not caught.
 
+
+### 2.11.0: boards under the coach's read (2026-12-15)
+
+- **What changed.** Each point of the read that names blunders now shows those positions as small boards with both arrows and square names on the edges. The blunder cards lower down carry the same numbers.
+- **Tested.** App suite 58 passed (1 new). Browser at 393×852 on the real read of 2026-12-15: 12 boards drawn under the points, each with both arrows, two per row, no sideways scrolling.
+- **Not tested.** On the iPhone. A day with blunder boards in two time controls (boards are then left out by design).

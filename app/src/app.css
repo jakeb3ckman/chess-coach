@@ -269,3 +269,9 @@ td.v-unclear, td.v-few { color: var(--muted); }
 .fact .say .lab { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 1px; }
 .fact.read ul { margin: 4px 0 0; padding-left: 18px; }
 .fact.read li { margin: 4px 0; }
+.read-boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 10px -18px; }
+.read-boards figure { margin: 0; }
+.read-boards figcaption { font-size: 13px; margin-bottom: 2px; }
+.read-boards .mini-board { width: 100%; margin: 0 0 4px; }
+.read-boards .samp { margin: 0; }
+.read-boards .red { color: #e07a7a; } .read-boards .green { color: #7fc98a; }

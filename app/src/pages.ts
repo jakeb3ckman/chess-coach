@@ -8,7 +8,7 @@ import { dayKey } from './day.ts';
 import { sanOf, uciSquares } from './chessutil.ts';
 import type { Key } from '@lichess-org/chessground/types';
 import {
-  CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, momentTitle, patternName, rate, rateText, ratingText, tagNames, tipWhy, workOn,
+  CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, blunderRefs, momentTitle, patternName, readMoments, rate, rateText, ratingText, tagNames, tipWhy, workOn,
   type DayData, type DayRow, type DayTc, type XN,
 } from './today.ts';
 import {
@@ -645,8 +645,23 @@ function renderToday(d: DayData) {
   const work = workOn(t, d.rules);
   const shown = new Set(work.map((w) => w.text));
   const moreTips = t.tips.filter((p) => !shown.has(p.text));
+  // 2.11.0: boards under each point of the AI read, for the blunders that point names.
+  const readMs = d.read ? readMoments(d) : [];
+  const readBoards: { id: string; m: DayTc['moments'][number] }[] = [];
+  const paired = (text: string, key: string) => {
+    const ms = blunderRefs(text).filter((n) => readMs[n - 1]);
+    if (!ms.length) return '';
+    return `<div class="read-boards">${ms.map((n) => {
+      const m = readMs[n - 1];
+      const id = `rb-${key}-${n}`;
+      readBoards.push({ id, m });
+      return `<figure><figcaption><b>Blunder ${n}</b> · move ${m.move}</figcaption><div class="mini-board" id="${id}"></div>
+        <p class="samp"><span class="red">You: ${esc(m.played_san)}</span><br><span class="green">Stockfish: ${esc(m.line[0] ?? sanOf(m.fen, m.best))}</span></p></figure>`;
+    }).join('')}</div>`;
+  };
+  const readList = (items: string[], key: string) => `<ul>${items.map((x, i) => `<li>${esc(x)}${paired(x, `${key}${i}`)}</li>`).join('')}</ul>`;
   const moment = (m: DayTc['moments'][number], i: number) => `<div class="fact moment">
-      <h4>${esc(momentTitle(m))}</h4>
+      <h4>${readMs.length && readMs === t.moments ? `Blunder ${i + 1} · ` : ''}${esc(momentTitle(m))}</h4>
       <div class="mini-board small" id="mo-${i}"></div>
       ${m.happened ? `<p class="stat say"><span class="lab">What happened</span>${esc(m.happened)}</p>` : ''}
       <p class="stat say"><span class="lab">Stockfish’s move</span><b>${esc(m.line[0] ?? sanOf(m.fen, m.best))}</b>${m.better ? `. ${esc(m.better)}` : ''}</p>
@@ -668,9 +683,10 @@ function renderToday(d: DayData) {
     </div>
     ${d.read ? `<h3>Coach’s read</h3>
       <div class="fact read">
-        <p class="stat">${esc(d.read.summary)}</p>
-        ${d.read.stands_out.length ? `<p class="tt">What stands out</p><ul>${d.read.stands_out.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-        ${d.read.try_next.length ? `<p class="tt">Try in your next games</p><ul>${d.read.try_next.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        <p class="stat">${esc(d.read.summary)}</p>${paired(d.read.summary, 's')}
+        ${d.read.stands_out.length ? `<p class="tt">What stands out</p>${readList(d.read.stands_out, 'o')}` : ''}
+        ${d.read.try_next.length ? `<p class="tt">Try in your next games</p>${readList(d.read.try_next, 'n')}` : ''}
+        ${readBoards.length ? `<p class="samp">Boards: the position before your move, from your side. Red arrow: your move. Green arrow: Stockfish’s move. The boards are your stored games, not drawn by AI.</p>` : ''}
         <p class="samp">Written by AI (Claude) at ${hm(d.read.at)} from the numbers and Stockfish lines on this screen. It was not shown the positions. Every move and number in it was checked against this screen’s data before it was published.</p>
       </div>` : ''}
     ${work.length ? `<h3>What to work on</h3>
@@ -705,11 +721,11 @@ function renderToday(d: DayData) {
       ${ctx.train ? `<div class="buttons drill"><button id="d-drill" class="secondary"${drill ? '' : ' disabled'}>${drill ? `Drill this day’s games: ${plural(Math.min(drill, 10), 'card')}${drill > 10 ? ` of ${drill}` : ''}` : 'No cards left to drill from this day'}</button></div>` : ''}
       ${t.moments.map(moment).join('')}` : '<p class="muted small">No deep-checked blunders that day.</p>'}`);
   const body = $('#page-body');
-  t.moments.forEach((m, i) => {
+  [...t.moments.map((m, i) => ({ id: `mo-${i}`, m })), ...readBoards].forEach(({ id, m }) => {
     const [a, b] = uciSquares(m.played);
     const [c, e] = uciSquares(m.best);
-    Chessground($(`#mo-${i}`), {
-      fen: m.fen, orientation: m.color, viewOnly: true, coordinates: false, animation: { enabled: false },
+    Chessground($(`#${id}`), {
+      fen: m.fen, orientation: m.color, viewOnly: true, coordinates: true, animation: { enabled: false },
       drawable: { enabled: false, visible: true, autoShapes: [
         { orig: c as Key, dest: e as Key, brush: 'green' }, { orig: a as Key, dest: b as Key, brush: 'red' }] },
     });

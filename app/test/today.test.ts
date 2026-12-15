@@ -1,7 +1,7 @@
 // The Today screen's fixed wording and small helpers (src/today.ts). Bare counts only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayLabel, defaultDayTc, localIso, momentTitle, patternName, patternWhy, rate, rateText, tagNames, tipWhy, workOn, type DayData, type DayTc } from '../src/today.ts';
+import { blunderRefs, readMoments, dayLabel, defaultDayTc, localIso, momentTitle, patternName, patternWhy, rate, rateText, tagNames, tipWhy, workOn, type DayData, type DayTc } from '../src/today.ts';
 
 const xn = (x: number, n: number) => ({ x, n });
 const tc = (over: Partial<DayTc> = {}): DayTc => ({
@@ -65,4 +65,14 @@ test('what to work on: at most three, pattern tips first, each with its reason',
   assert.deepEqual(w.map((x) => x.text), ['P', 'A', 'B']);
   assert.ok(w.every((x) => x.why.startsWith('Shown because')));
   assert.deepEqual(workOn(tc(), rules), []);
+});
+
+test('the read\'s blunder numbers are found, and paired only when one time control has boards', () => {
+  assert.deepEqual(blunderRefs('In blunders 1, 2 and 4 you were short of time.'), [1, 2, 4]);
+  assert.deepEqual(blunderRefs('in blunder 3 and blunder 6 (game 1) your queen; blunders 5 and 7 too, like blunder 3'), [3, 6, 5, 7]);
+  assert.deepEqual(blunderRefs('You won 25 of 38 games. Blunders rose as the clock ran down: 15.5 per 100 moves.'), []);
+  const m = { move: 1 } as DayTc['moments'][number];
+  const tc = (moments: DayTc['moments']) => ({ moments }) as DayTc;
+  assert.equal(readMoments({ tcs: [tc([m, m]), tc([])] } as DayData).length, 2);
+  assert.equal(readMoments({ tcs: [tc([m]), tc([m])] } as DayData).length, 0);
 });

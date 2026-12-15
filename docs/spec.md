@@ -369,6 +369,13 @@ Sets of at most 10 cards with reviews first (6.1); the Progress screen (6.3). No
 - **Claim words (2.10.1, 2026-12-15):** the first real read said Stockfish took "an undefended piece" in a blunder whose facts said only "It takes the knight". The check now also covers claim words: undefended or free, already attacked, a defender, mate in one, a fork. A sentence that uses one and names blunders by number must be backed by the fact sentences of each of those blunders; with no blunder named, by at least one blunder of the day. A stored read is checked again on every build, so one written under an older check is not shown.
 - **Limits:** the check proves that moves, squares, numbers and those claim words come from the facts. It cannot prove that a sentence combines them correctly. That is why the label says AI and why the rule-built sections stay on the screen below it.
 
+### Additions (2026-12-15, version 2.11.0): boards under the coach's read
+
+- **Request (Jake, 2026-12-15):** pair the read's points with the board positions they discuss, because notation alone is hard to picture.
+- **What it does:** under the summary and under each point of the read that names blunders by number ("blunders 3 and 6"), the app shows a small board for each of those blunders: the position before the move, from Jake's side, with coordinates, a red arrow for his move and a green arrow for Stockfish's. The cards under "The biggest swings" are now titled "Blunder 1", "Blunder 2" and so on, so the numbers match.
+- **No AI in the boards:** the app finds the numbers in the text by a fixed pattern and draws the stored positions. The model does not choose or draw boards. No change to the pipeline or to the request sent to Claude.
+- **Limit:** the read numbers blunders per time control. Boards are paired only when exactly one time control of the day has blunder boards; otherwise the read shows as text only.
+
 ## 9. Risks and unknowns
 
 - **Runner speed is assumed.** The time table could be off by 2×. Phase 1 measures it.

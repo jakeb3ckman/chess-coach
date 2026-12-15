@@ -97,6 +97,19 @@ export function ratingText(r: DayRating): string {
 export function momentTitle(m: Moment): string {
   return `Move ${m.move} as ${m.color === 'white' ? 'White' : 'Black'}: you played ${m.played_san}`;
 }
+/** The blunder numbers a sentence of the read names ("blunders 1, 2 and 4" → [1, 2, 4]), each once, in order. */
+export function blunderRefs(text: string): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(/\bblunders?\s+((?:\d+(?:\s*,\s*and\s+|\s*,\s*|\s+and\s+)?)+)/gi)) {
+    for (const n of m[1].match(/\d+/g) ?? []) if (!out.includes(+n)) out.push(+n);
+  }
+  return out;
+}
+/** The read numbers blunders per time control. Boards are paired only when one time control has them, so a number cannot point at the wrong board. */
+export function readMoments(d: DayData): Moment[] {
+  const withMoments = d.tcs.filter((t) => t.moments.length);
+  return withMoments.length === 1 ? withMoments[0].moments : [];
+}
 export const tagNames = (tags: string[]): string => tags.map((t) => TYPE_NAMES[t] ?? t).join(' · ');
 
 /** The time control to open on: the one with the most games that day. */
