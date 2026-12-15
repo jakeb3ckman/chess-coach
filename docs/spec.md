@@ -347,6 +347,16 @@ Sets of at most 10 cards with reviews first (6.1); the Progress screen (6.3). No
 - **Tips.** Still fixed text, never written by a model: the Insights texts `danger`, `thrown`, `tilt` and the clock text `rushing`, unchanged. A tip appears only when a count from the day meets a fixed rule, and the rule and the counts are printed under it: blunder rate in moves 11–20 at least twice that of moves 1–10 (30+ moves in each); 2+ winning games lost on time; 3+ blunders in clearly winning positions with under 10% of the clock; 3+ losses in a row in one sitting.
 - The Refresh box is shared with Progress; after new numbers load the app reopens Today.
 
+### Additions (2026-12-14, version 2.9.0): plain-language lines
+
+- **Rule softened, on request (2026-12-14):** the app may now say in words what happened in a position, as long as every statement rests on Stockfish's stored output. Chosen form: **fixed wording filled in by rules** (`coach/explain.py`), not text written by a model. The rules use Stockfish's stored best move and line, its stored reply to my move, and board facts from python-chess (what stands where, what a move captures, what attacks a square, check, mate). No engine runs. A rule that does not fit says nothing.
+- **Per blunder** (shown on the Today screen's boards):
+  - *What happened*, from Stockfish's reply: it is mate in one, or its line is a forced mate ending inside the stored line; it takes the piece I just moved (with "that gives a queen for a bishop" when I get less than the piece is worth); it takes another piece of mine (with "already attacked before your move", or "your piece was defending it"); it is a check by a piece that also attacks a piece of mine; or its line later takes a piece of mine that is not a recapture and is not taken back at once.
+  - *Stockfish's move*: its line is a forced mate ending inside the stored line; it captures something nothing defended; it captures; or its line later takes a piece (same conditions).
+- **Patterns** (Today, "What the blunders have in common"): over all the day's deep-checked blunders, how many fit each rule: moved a piece to where it was taken for less than it is worth (and how many of those were the queen); a piece already attacked was then taken for nothing or by something smaller; Stockfish's move was a capture nothing defended; a check that also attacked a piece; missed mate; allowed mate; plus how many started at Win% 90 or more and how many with under 10% of the clock. One blunder can fit several; many fit none.
+- **Pattern tips:** seven new fixed texts (`coach/day.py` `PATTERN_TIPS`), at most three shown, each only when its pattern has 3 or more blunders that day, with the count printed under it.
+- **Known limits:** "nothing defended" does not see a defender standing behind another piece on the same line, and does not check pins. About 4 in 10 blunders get no "what happened" line and about 5 in 10 no line for Stockfish's move; those show Stockfish's moves only, as before.
+
 ## 9. Risks and unknowns
 
 - **Runner speed is assumed.** The time table could be off by 2×. Phase 1 measures it.

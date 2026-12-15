@@ -498,3 +498,12 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **Tested.** Pipeline suite 81 passed (4 new), app suite 55 passed (5 new), type check clean. Browser at 393×852 on the real data for 2026-12-14: 38 bullet games, 25 won, 13 lost, rating 339 at the start, low 307, now 435; all tables filled; 4 tips with their counts; 8 boards drawn with both arrows; "Drill this day's games" started a set of 10 from that day's games.
 - **Not tested.** On the iPhone. A day with two time controls (the switch between them) was checked in the pipeline test only, not on screen.
 
+
+### 2.9.0: plain-language lines on the Today screen (2026-12-14)
+
+- **What changed.** Each board under "The biggest swings" now says in words what happened ("Their pawn takes your queen on d3.") and what Stockfish's move does ("It takes the queen on c6, which nothing defended."). A new box, "What the blunders have in common", counts the patterns over all the day's deep-checked blunders and shows up to three fixed tips with the count that triggered each.
+- **How the words are made.** Fixed sentences filled in by rules from Stockfish's stored moves and the rules of the board (`coach/explain.py`). No AI writes text in the app, so a sentence cannot describe a position wrongly in the way a language model can; when no rule fits, nothing is said.
+- **Checked against a hand-written read.** For the 8 biggest blunders of 2026-12-14 the rules give the same account as the read written by hand in chat: 4 queens moved to where they were taken, 3 free captures missed, 1 mate in 2 missed, 1 knight fork allowed.
+- **Tested.** Pipeline suite 88 passed (7 new), app suite 56 passed, type check clean. Rules run over all 11,728 stored deep-checked blunders without an error; 42 sampled lines read against their positions, which led to three corrections (trades are no longer described as losses; a defended piece is not counted as left hanging; a fork must attack a piece, not a pawn). Browser at 393×852: the box, tips and lines show.
+- **Not tested.** On the iPhone. Not every one of the 11,728 lines was read.
+

@@ -12,7 +12,10 @@ export interface Sitting { from: number; to: number; games: number; results: str
 export interface Moment {
   url: string; color: 'white' | 'black'; move: number; fen: string; played: string; played_san: string; best: string;
   line: string[]; wb: number; wa: number; drop: number; tags: string[]; clk: number | null; t: number; reply?: string[];
+  happened?: string; better?: string; // plain-language lines built by fixed rules (coach/explain.py)
 }
+export interface Pattern { id: string; x: number; queen?: number }
+export interface PatternTip { id: string; pattern: string; text: string }
 export interface DayTip { id: string; text: string }
 export interface DayTc {
   tc: 'bullet' | 'blitz' | 'rapid'; games: number; w: number; l: number; d: number; prev_games: number;
@@ -20,10 +23,11 @@ export interface DayTc {
   rows: DayRow[]; stages: DayRow[]; clock: DayRow[]; types: DayRow[]; sittings: Sitting[];
   after_loss: { w: number; l: number; d: number }; loss_run: number; rush: XN;
   deep_blunders: number; moments: Moment[]; tips: DayTip[];
+  patterns?: Pattern[]; pattern_tips?: PatternTip[];
 }
 export interface DayRules {
   danger: { min_moves: number; ratio: number }; thrown: { min_lost_on_time: number };
-  rushing: { min_blunders: number }; tilt: { min_run: number };
+  rushing: { min_blunders: number }; tilt: { min_run: number }; pattern_min?: number;
 }
 export interface DayData { date: string; compare_days: number; from: number; to: number; rules: DayRules; tcs: DayTc[] }
 
@@ -97,4 +101,30 @@ export const tagNames = (tags: string[]): string => tags.map((t) => TYPE_NAMES[t
 export function defaultDayTc(d: DayData): DayTc['tc'] | null {
   if (!d.tcs.length) return null;
   return [...d.tcs].sort((a, b) => b.games - a.games)[0].tc;
+}
+
+/** Fixed row names for the patterns among the day's blunders (coach/explain.py, coach/day.py). */
+export const PATTERN_NAMES: Record<string, string> = {
+  into_capture: 'You moved a piece to a square where it was taken',
+  left_hanging: 'A piece of yours was already attacked, and was then taken',
+  free_piece: 'Stockfish’s move was a capture of something nothing defended',
+  fork: 'You allowed a check that also attacked a piece',
+  missed_mate: 'You missed a forced mate',
+  allowed_mate: 'You allowed a forced mate',
+  winning: 'You were winning before the move (Win% 90 or more)',
+  low_clock: 'You had under 10% of your clock left',
+};
+
+export function patternName(p: Pattern): string {
+  const name = PATTERN_NAMES[p.id] ?? p.id;
+  return p.id === 'into_capture' && p.queen ? `${name} (${p.queen} of them your queen)` : name;
+}
+
+/** The count that made a pattern tip appear. */
+export function patternWhy(tip: PatternTip, t: DayTc, rules: DayRules): string {
+  const p = t.patterns?.find((x) => x.id === tip.pattern);
+  if (!p) return '';
+  const n = tip.id === 'into_capture_queen' ? p.queen ?? 0 : p.x;
+  const what = tip.id === 'into_capture_queen' ? 'You moved your queen to a square where it was taken' : PATTERN_NAMES[p.id] ?? p.id;
+  return `Shown because this fits ${n} of the day’s ${t.deep_blunders} deep-checked blunders: “${what}” (the rule: ${rules.pattern_min ?? 3} or more).`;
 }

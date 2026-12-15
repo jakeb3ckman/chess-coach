@@ -265,3 +265,5 @@ td.v-unclear, td.v-few { color: var(--muted); }
 .fact .tip.first { margin-top: 0; }
 .fact td.res { letter-spacing: .08em; word-break: break-all; white-space: normal; }
 .buttons.drill { margin-bottom: 14px; } /* 2.8.1: space between the button and the first board */
+.fact .say { margin-top: 8px; }
+.fact .say .lab { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 1px; }

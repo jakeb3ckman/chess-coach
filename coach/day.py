@@ -30,6 +30,7 @@ import chess
 
 from . import clock as C
 from . import insights as I
+from .explain import explain
 from .trends import STAGES, TYPES
 
 COMPARE_DAYS = 28     # the day is set against the 28 days before it
@@ -46,6 +47,21 @@ TIP_RULES = {
     "tilt": {"min_run": 3},                      # losses in a row in one sitting
 }
 TIPS = {"danger": I.TIPS["danger"], "thrown": I.TIPS["thrown"], "rushing": C.TIPS["rushing"], "tilt": I.TIPS["tilt"]}
+
+# Patterns among the day's deep-checked blunders (2.9.0): counted by coach/explain.py
+# from Stockfish's stored moves and board rules. A pattern's fixed tip is shown
+# when the pattern has at least PATTERN_MIN blunders that day.
+PATTERN_MIN = 3
+PATTERNS = ("into_capture", "left_hanging", "free_piece", "fork", "missed_mate", "allowed_mate")
+PATTERN_TIPS = {
+    "into_capture_queen": "Before every queen move, look at the square it lands on: can anything take it there?",
+    "into_capture": "Before you let go of a piece, look at the square it lands on: can anything take it there?",
+    "left_hanging": "When one of your pieces is attacked, deal with that first: move it, defend it, or take the attacker.",
+    "free_piece": "Before each move, look for enemy pieces that nothing defends. If you can take one safely, take it.",
+    "fork": "Before you move, look at your opponent's checks: does one of them also attack a piece of yours?",
+    "missed_mate": "When their king is short of squares, look at every check you have before anything else.",
+    "allowed_mate": "Before you move, look at your opponent's checks: is one of them mate, or close to it?",
+}
 
 
 def _und(g: dict, lo: int = 1, hi: int = 10_000) -> list[dict]:
@@ -86,11 +102,15 @@ def _san_line(fen: str, uci_line: str | None, plies: int) -> list[str]:
 
 def _moment(m: dict) -> dict:
     fen = m["fen_before"]
+    ex = explain(m)
     out = {"url": m["url"], "color": m["my_color"], "move": m["move_number"], "fen": fen,
            "played": m["my_move"], "played_san": m["my_move_san"], "best": m["best_move"],
            "line": _san_line(fen, m["best_line"], LINE_PLIES),
            "wb": round(m["win_before"]), "wa": round(m["win_after"]), "drop": round(m["drop"]),
            "tags": [t for t in m["tags"] if t in TYPES], "clk": m["clock_before_s"], "t": int(I._dt(m["ended_at"]).timestamp())}
+    for k in ("happened", "better"):
+        if ex[k]:
+            out[k] = ex[k]
     if m.get("refutation_line"):
         after = chess.Board(fen)
         after.push(chess.Move.from_uci(m["my_move"]))
@@ -118,7 +138,7 @@ def build_day(games: list[dict], mistakes: list[dict], settings: dict) -> dict |
                 tagged[m["game_id"]][t] += 1
             by_game[m["game_id"]].append(m)
     out = {"date": date.isoformat(), "compare_days": COMPARE_DAYS, "tcs": [],
-           "rules": TIP_RULES, "from": None, "to": None}
+           "rules": {**TIP_RULES, "pattern_min": PATTERN_MIN}, "from": None, "to": None}
     todays = [g for g in games if local(g) == date]
     out["from"] = int(min(g["end"] for g in todays).timestamp())
     out["to"] = int(max(g["end"] for g in todays).timestamp())
@@ -180,6 +200,20 @@ def build_day(games: list[dict], mistakes: list[dict], settings: dict) -> dict |
         if run_max >= TIP_RULES["tilt"]["min_run"]:
             tips.append({"id": "tilt", "text": TIPS["tilt"]})
         cand = sorted((m for g in day for m in by_game[g["id"]]), key=lambda m: (-m["drop"], m["ended_at"], m["ply"]))
+        kinds, queens = Counter(), 0
+        for m in cand:
+            ex = explain(m)
+            kinds.update(ex["kinds"])
+            queens += "into_capture" in ex["kinds"] and ex.get("piece") == "queen"
+        patterns = [{"id": k, "x": kinds[k]} for k in PATTERNS]
+        patterns[0]["queen"] = queens
+        patterns.append({"id": "winning", "x": sum(m["win_before"] >= I.WON for m in cand)})
+        patterns.append({"id": "low_clock", "x": sum(m["clock_before_s"] is not None and m["base_s"] and m["clock_before_s"] / m["base_s"] < C.LOW_FRAC for m in cand)})
+        pattern_tips = []
+        for k in sorted(PATTERNS, key=lambda k: (-kinds[k], PATTERNS.index(k))):
+            if kinds[k] >= PATTERN_MIN:
+                tid = "into_capture_queen" if k == "into_capture" and queens >= PATTERN_MIN else k
+                pattern_tips.append({"id": tid, "pattern": k, "text": PATTERN_TIPS[tid]})
         moments, per_game = [], Counter()
         for m in cand:
             if per_game[m["game_id"]] >= MOMENTS_PER_GAME:
@@ -198,6 +232,7 @@ def build_day(games: list[dict], mistakes: list[dict], settings: dict) -> dict |
             "after_loss": {"w": after_loss["win"], "l": after_loss["loss"], "d": after_loss["draw"]},
             "loss_run": run_max, "rush": {"x": rush_x, "n": len(rush)},
             "deep_blunders": sum(len(by_game[g["id"]]) for g in day), "moments": moments, "tips": tips,
+            "patterns": patterns, "pattern_tips": pattern_tips[:3],
         })
     for g in games:
         del g["_kind"], g["_peak"]

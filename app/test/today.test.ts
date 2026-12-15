@@ -1,7 +1,7 @@
 // The Today screen's fixed wording and small helpers (src/today.ts). Bare counts only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayLabel, defaultDayTc, localIso, momentTitle, rate, rateText, tagNames, tipWhy, type DayData, type DayTc } from '../src/today.ts';
+import { dayLabel, defaultDayTc, localIso, momentTitle, patternName, patternWhy, rate, rateText, tagNames, tipWhy, type DayData, type DayTc } from '../src/today.ts';
 
 const xn = (x: number, n: number) => ({ x, n });
 const tc = (over: Partial<DayTc> = {}): DayTc => ({
@@ -45,4 +45,15 @@ test('opens on the time control with the most games that day', () => {
   const d = { tcs: [tc({ tc: 'blitz', games: 3 }), tc({ tc: 'bullet', games: 38 })] } as DayData;
   assert.equal(defaultDayTc(d), 'bullet');
   assert.equal(defaultDayTc({ tcs: [] } as unknown as DayData), null);
+});
+
+test('pattern rows and their tips name the count behind them', () => {
+  const t = tc({ patterns: [{ id: 'into_capture', x: 24, queen: 9 }, { id: 'free_piece', x: 39 }] });
+  const r = { ...rules, pattern_min: 3 };
+  assert.equal(patternName(t.patterns![0]), 'You moved a piece to a square where it was taken (9 of them your queen)');
+  assert.equal(patternName({ id: 'free_piece', x: 39 }), 'Stockfish’s move was a capture of something nothing defended');
+  assert.equal(patternWhy({ id: 'into_capture_queen', pattern: 'into_capture', text: '' }, t, r),
+    'Shown because this fits 9 of the day’s 134 deep-checked blunders: “You moved your queen to a square where it was taken” (the rule: 3 or more).');
+  assert.match(patternWhy({ id: 'free_piece', pattern: 'free_piece', text: '' }, t, r), /fits 39 of the day’s 134/);
+  assert.equal(patternWhy({ id: 'fork', pattern: 'fork', text: '' }, t, r), '');
 });

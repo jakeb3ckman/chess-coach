@@ -8,7 +8,7 @@ import { dayKey } from './day.ts';
 import { sanOf, uciSquares } from './chessutil.ts';
 import type { Key } from '@lichess-org/chessground/types';
 import {
-  CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, momentTitle, rate, rateText, ratingText, tagNames, tipWhy,
+  CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, momentTitle, patternName, patternWhy, rate, rateText, ratingText, tagNames, tipWhy,
   type DayData, type DayRow, type DayTc, type XN,
 } from './today.ts';
 import {
@@ -645,10 +645,11 @@ function renderToday(d: DayData) {
   const moment = (m: DayTc['moments'][number], i: number) => `<div class="fact moment">
       <h4>${esc(momentTitle(m))}</h4>
       <div class="mini-board small" id="mo-${i}"></div>
-      <p class="stat">Stockfish’s move: <b>${esc(m.line[0] ?? sanOf(m.fen, m.best))}</b>. Win% ${m.wb} → ${m.wa}.</p>
+      ${m.happened ? `<p class="stat say"><span class="lab">What happened</span>${esc(m.happened)}</p>` : ''}
+      <p class="stat say"><span class="lab">Stockfish’s move</span><b>${esc(m.line[0] ?? sanOf(m.fen, m.best))}</b>${m.better ? `. ${esc(m.better)}` : ''}</p>
       ${m.line.length > 1 ? `<p class="samp">Stockfish’s line: ${esc(m.line.join(' '))}</p>` : ''}
       ${m.reply?.length ? `<p class="samp">Stockfish’s reply to ${esc(m.played_san)}: ${esc(m.reply[0])}</p>` : ''}
-      <p class="samp">${m.tags.length ? `${esc(tagNames(m.tags))} · ` : ''}${m.clk === null ? '' : `${m.clk < 10 ? m.clk.toFixed(1) : Math.round(m.clk)} s on your clock · `}game ended ${hm(m.t)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">open the game</a></p>
+      <p class="samp">Win% ${m.wb} → ${m.wa} · ${m.tags.length ? `${esc(tagNames(m.tags))} · ` : ''}${m.clk === null ? '' : `${m.clk < 10 ? m.clk.toFixed(1) : Math.round(m.clk)} s on your clock · `}game ended ${hm(m.t)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">open the game</a></p>
     </div>`;
   frame('Today', `
     <p class="muted small">${isToday ? '' : `No games from today are in the app yet. This is your latest day with games.<br>`}<b>${dayLabel(d.date)}</b> · games that ended ${hm(d.from)} to ${hm(d.to)}.
@@ -683,6 +684,10 @@ function renderToday(d: DayData) {
     ${t.tips.length ? `<h3>General advice</h3>
       <p class="muted small">Fixed texts, the same as on the Insights screen. Each one appears when a count from this day meets a fixed rule; the rule is written under it.</p>
       ${t.tips.map((p) => `<div class="fact"><div class="tip first"><span class="tl">Tip · general advice, fixed text</span>${esc(p.text)}</div><p class="samp">${esc(tipWhy(p.id, t, d.rules))}</p></div>`).join('')}` : ''}
+    ${t.patterns?.some((p) => p.x) ? `<h3>What the blunders have in common</h3>
+      <div class="fact"><table class="cmp"><thead><tr><th></th><th>Blunders</th></tr></thead><tbody>${t.patterns.filter((p) => p.x).map((p) => `<tr><td>${esc(patternName(p))}</td><td>${p.x}<span class="k"> of ${t.deep_blunders}</span></td></tr>`).join('')}</tbody></table>
+        <p class="samp">Counted over all ${t.deep_blunders} deep-checked blunders of the day by fixed rules, from Stockfish’s stored moves and the rules of the board. One blunder can fit several rows; many fit none. No text here is written by AI.</p></div>
+      ${(t.pattern_tips ?? []).map((p) => `<div class="fact"><div class="tip first"><span class="tl">Tip · general advice, fixed text</span>${esc(p.text)}</div><p class="samp">${esc(patternWhy(p, t, d.rules))}</p></div>`).join('')}` : ''}
     <h3>The biggest swings</h3>
     ${t.moments.length ? `<p class="muted small">The ${plural(t.moments.length, 'blunder')} that lost the most Win%, of ${t.deep_blunders} deep-checked that day (at most 2 per game). Red arrow: your move. Green arrow: Stockfish’s move.</p>
       ${ctx.train ? `<div class="buttons drill"><button id="d-drill" class="secondary"${drill ? '' : ' disabled'}>${drill ? `Drill this day’s games: ${plural(Math.min(drill, 10), 'card')}${drill > 10 ? ` of ${drill}` : ''}` : 'No cards left to drill from this day'}</button></div>` : ''}
