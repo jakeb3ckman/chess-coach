@@ -489,3 +489,12 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **What changed.** Progress has a Refresh box: how current the numbers are, and a button that asks GitHub to check for new games (needs the check token; without it the button opens Settings at the token field). After new numbers are published the app reloads and comes back to Progress. The timer now tries three times an hour.
 - **Tested.** App suite 50 passed. Browser at 393×852 with the mock GitHub and a test token: without a token the button opened Settings; with one, a tap sent one request and the box showed when it was asked; after I changed the local stamp file the app reloaded and reopened Progress. One bug found and fixed in testing (the button stayed disabled after a tap).
 - **Not tested.** On the iPhone; the button against the real GitHub (needs your token); whether three tries an hour makes GitHub's timer run more often.
+
+
+### 2.8.0: Today screen (2026-12-14)
+
+- **What it is.** Menu → Today shows the latest day with games: results and rating through the day, the day's numbers next to the 28 days before, a row per sitting, the 8 biggest blunders as boards with Stockfish's move and line, and fixed tips that appear when a count rule is met (the rule is printed under each tip).
+- **Rules kept.** Every number and every move comes from stored games and Stockfish's stored analysis; no new engine work; no review data in the published files; no text written by a model. One day is a small sample, so the screen makes no better/worse claims.
+- **Tested.** Pipeline suite 81 passed (4 new), app suite 55 passed (5 new), type check clean. Browser at 393×852 on the real data for 2026-12-14: 38 bullet games, 25 won, 13 lost, rating 339 at the start, low 307, now 435; all tables filled; 4 tips with their counts; 8 boards drawn with both arrows; "Drill this day's games" started a set of 10 from that day's games.
+- **Not tested.** On the iPhone. A day with two time controls (the switch between them) was checked in the pipeline test only, not on screen.
+

@@ -257,3 +257,10 @@ td.v-unclear, td.v-few { color: var(--muted); }
 .refresh p { margin: 0 0 8px; }
 .refresh .buttons { margin: 0; }
 .refresh .buttons + p { margin: 8px 0 0; }
+
+/* Today (2.8.0) */
+.mini-board.small { width: min(100%, 240px); }
+.fact.moment h4 { font-size: 14px; }
+.fact.moment a { color: #8fb3e0; }
+.fact .tip.first { margin-top: 0; }
+.fact td.res { letter-spacing: .08em; word-break: break-all; white-space: normal; }

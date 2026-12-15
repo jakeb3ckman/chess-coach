@@ -463,6 +463,7 @@ function openMenu() {
   dlg.innerHTML = `<div class="menu-list">
       <button data-go="train" class="secondary">Train</button>
       <button data-go="recent" class="secondary">Recent games</button>
+      <button data-go="today" class="secondary">Today</button>
       <button data-go="progress" class="secondary">Progress</button>
       <button data-go="openings" class="secondary">Openings</button>
       <button data-go="insights" class="secondary">Insights</button>
@@ -472,7 +473,7 @@ function openMenu() {
     dlg.close();
     const go = b.dataset.go;
     if (go === 'train') showTrain();
-    else if (go === 'openings' || go === 'insights' || go === 'progress') openPage(go, pageCtx());
+    else if (go === 'openings' || go === 'insights' || go === 'progress' || go === 'today') openPage(go, pageCtx());
     else if (go === 'settings') openSettings();
     else if (go === 'recent') openRecent();
   }));
@@ -585,6 +586,10 @@ function recentChoices(now: Date) {
 function pageCtx(): PageCtx {
   return {
     db: app.db, byId: app.byId, onClose: showTrain,
+    train: {
+      count: (since) => chooseRecentCards(app.cards, app.states, new Date(), Infinity, since, cardsInTodaysSets(), openingAllowed(app.today)).ids.length,
+      start: (since) => void startRecent(since),
+    },
     fresh: {
       line: () => checkLine(new Date(), 'numbers'),
       canAsk: async () => !!(await getMeta<CheckConfig>(app.db, 'gamecheck'))?.token,
@@ -730,7 +735,7 @@ function setupGameCheck() {
   onOpen();
   void getMeta<number>(app.db, 'gamecheck_last').then((last) => { if (last && Date.now() - last < EXPECT_MS) watchForData(); });
   const page = sessionStorage.getItem('reopen_page');
-  if (page === 'openings' || page === 'insights' || page === 'progress') {
+  if (page === 'openings' || page === 'insights' || page === 'progress' || page === 'today') {
     sessionStorage.removeItem('reopen_page');
     openPage(page, pageCtx());
   }

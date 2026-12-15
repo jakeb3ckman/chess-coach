@@ -77,7 +77,7 @@ def load_games(store) -> list[dict]:
         mine_r, opp_r = g[me].get("rating"), g[opp].get("rating")
         exp = 1 / (1 + 10 ** ((opp_r - mine_r) / 400)) if mine_r and opp_r else None
         out.append({"id": g["id"], "url": g["url"], "tc": g["time_class"], "base": g["base_s"], "inc": g["inc_s"], "color": me,
-                    "expected": exp, "site": g["site"],
+                    "expected": exp, "site": g["site"], "rating": mine_r, "rated": bool(g.get("rated")),
                     "result": g["my_result"], "termination": g["termination"], "end": end,
                     "start": end - timedelta(seconds=game_duration_s(g)), "mine": mine, "theirs": theirs})
     out.sort(key=lambda r: r["start"])

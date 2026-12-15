@@ -336,6 +336,17 @@ Sets of at most 10 cards with reviews first (6.1); the Progress screen (6.3). No
 - **Refresh on the Progress screen.** A box under the header says how current the numbers are ("These numbers include your games up to …") and has one button. With the check token set up it asks GitHub for a quick pipeline run (the same request as Recent games); without it, it opens Settings at the token field. When new files are published the app reloads and reopens the page that was open.
 - **Timer.** Measured 2026-12-12 to 2026-12-14: GitHub started 5 of about 53 hourly quick runs. The timer now tries three times an hour (minutes 7, 27, 47); every timed run except the nightly one is a quick run. The token is the only way to get a check on demand.
 
+### Additions (2026-12-14, version 2.8.0)
+
+- **Today screen** (Menu → Today; `coach/day.py`, `app/src/today.ts`). The latest calendar day with games (New York time), built into `insights.json` (`day`) on every run, quick runs included, from stored games and stored Stockfish output. No new engine work, no review data. Per time control played that day:
+  - results; rating at the start of the day, lowest, highest and now (Chess.com: start = the rating after the last game before the day); score minus the score the ratings predict;
+  - the day against the 28 days before it, with the counts: blunders per 100 moves, winning games won, winning games lost on time; blunders per 100 moves by stage and by clock left (over half, 20–50%, 10–20%, under 10% of the starting time); deep-checked blunders of each tagged kind per 100 games;
+  - one row per sitting (the Insights session rule), and the results of games straight after a loss;
+  - **the biggest swings:** the 8 deep-checked blunders that lost the most Win% (at most 2 per game): a board with my move and Stockfish's move as arrows, Stockfish's stored line (6 plies), its stored reply to my move, the tags, my clock, and a link to the game. A button starts a recent-games set from that day's games.
+- **No verdicts.** One day is a small sample: nothing on the screen is called better or worse, and there are no intervals. The tested comparisons stay on Progress.
+- **Tips.** Still fixed text, never written by a model: the Insights texts `danger`, `thrown`, `tilt` and the clock text `rushing`, unchanged. A tip appears only when a count from the day meets a fixed rule, and the rule and the counts are printed under it: blunder rate in moves 11–20 at least twice that of moves 1–10 (30+ moves in each); 2+ winning games lost on time; 3+ blunders in clearly winning positions with under 10% of the clock; 3+ losses in a row in one sitting.
+- The Refresh box is shared with Progress; after new numbers load the app reopens Today.
+
 ## 9. Risks and unknowns
 
 - **Runner speed is assumed.** The time table could be off by 2×. Phase 1 measures it.

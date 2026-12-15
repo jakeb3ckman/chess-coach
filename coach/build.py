@@ -239,6 +239,8 @@ def build_all(store: Store, settings: dict, app_out=None) -> dict:
     insights = build_insights(loaded, mistakes, settings)
     from .trends import build_progress
     insights["progress"] = build_progress(loaded, mistakes, settings)
+    from .day import build_day
+    insights["day"] = build_day(loaded, mistakes, settings)  # the Today screen
     if "progress" in openings:  # rating lines use every stored game, analyzed or not
         from .ratings import rating_lines
         openings["progress"]["ratings"] = rating_lines(list(store.iter_games()), settings)

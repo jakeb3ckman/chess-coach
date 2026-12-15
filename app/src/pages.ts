@@ -5,7 +5,12 @@
 import { Chessground } from '@lichess-org/chessground';
 import { allEvents } from './db.ts';
 import { dayKey } from './day.ts';
-import { sanOf } from './chessutil.ts';
+import { sanOf, uciSquares } from './chessutil.ts';
+import type { Key } from '@lichess-org/chessground/types';
+import {
+  CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, momentTitle, rate, rateText, ratingText, tagNames, tipWhy,
+  type DayData, type DayRow, type DayTc, type XN,
+} from './today.ts';
 import {
   arrow, changeText, defaultTc, firstTrained, fmt, MEASURES, signed, trainedInGames, TYPE_NAMES, VERDICT, weekLabel,
   type Cmp, type ProgressData, type Reach, type TcProgress,
@@ -50,7 +55,7 @@ interface RatingRow {
   site: 'chesscom' | 'lichess'; tc: 'bullet' | 'blitz' | 'rapid'; start: number | null; now: number; now_date: string;
   games: number; w: number; d: number; l: number; enough: boolean; opp_avg?: number; perf?: number; lo?: number; hi?: number;
 }
-interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData }
+interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData; day?: DayData | null }
 
 export interface PageCtx {
   db: IDBDatabase; byId: Map<string, AppCard>; onClose: () => void;
@@ -61,9 +66,12 @@ export interface PageCtx {
     ask: () => Promise<string>; // '' when GitHub accepted the request, else what went wrong
     openSettings: () => void;
   };
+  /** Today (2.8.0): a set from the cards of games that ended at or after `since`. */
+  train?: { count: (since: number) => number; start: (since: number) => void };
 }
 
-let current: 'openings' | 'insights' | 'progress' | null = null;
+type PageName = 'openings' | 'insights' | 'progress' | 'today';
+let current: PageName | null = null;
 /** The page that is open now, if any (so it can be reopened after new numbers load). */
 export const openPageName = () => current;
 
@@ -80,7 +88,7 @@ async function load<T>(path: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export function openPage(which: 'openings' | 'insights' | 'progress', c: PageCtx) {
+export function openPage(which: PageName, c: PageCtx) {
   ctx = c;
   current = which;
   back = [];
@@ -91,6 +99,7 @@ export function openPage(which: 'openings' | 'insights' | 'progress', c: PageCtx
   setBack();
   if (which === 'openings') showOpenings();
   else if (which === 'progress') showProgress();
+  else if (which === 'today') showToday();
   else showInsights();
 }
 
@@ -488,6 +497,28 @@ function arrowHtml(c: Cmp, big = false): string {
 let freshLine = '';
 let canAsk = false;
 
+/** The Refresh box (2.7.1), shared by Progress and Today. */
+function freshBoxHtml(): string {
+  return ctx.fresh ? `<div class="refresh">
+      <p class="small" id="p-fresh">${freshLine}</p>
+      <div class="buttons"><button id="p-refresh" class="secondary">${canAsk ? 'Refresh: check for new games now' : 'Set up Refresh'}</button></div>
+      ${canAsk ? '' : '<p class="muted small">Refresh needs a one-time token so the app may ask GitHub to check for new games. Without it, new games arrive a few times a day.</p>'}
+    </div>` : '';
+}
+
+function wireFreshBox() {
+  document.querySelector<HTMLButtonElement>('#p-refresh')?.addEventListener('click', async (e) => {
+    const f = ctx.fresh!;
+    const b = e.currentTarget as HTMLButtonElement; // read before the first await (it is null afterwards)
+    if (!(await f.canAsk())) return f.openSettings();
+    b.disabled = true;
+    $('#p-fresh').textContent = 'Asking GitHub…';
+    const msg = await f.ask();
+    $('#p-fresh').innerHTML = msg ? esc(msg) : (freshLine = await f.line());
+    b.disabled = false;
+  });
+}
+
 function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGames>) {
   const t = p.tcs.find((x) => x.tc === progressTc) ?? p.tcs[0];
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -533,11 +564,7 @@ function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGam
   frame('Progress', `
     <p class="muted small">Games up to <b>${p.updated ?? '–'}</b> · ${plural(p.games_7d, 'game')} in the last 7 days · ${plural(p.games_since, 'game')} since you started training on ${p.start} · ${plural(p.games, 'game')} in all.
       Rebuilt from your new games and Stockfish’s stored analysis.</p>
-    ${ctx.fresh ? `<div class="refresh">
-      <p class="small" id="p-fresh">${freshLine}</p>
-      <div class="buttons"><button id="p-refresh" class="secondary">${canAsk ? 'Refresh: check for new games now' : 'Set up Refresh'}</button></div>
-      ${canAsk ? '' : '<p class="muted small">Refresh needs a one-time token so the app may ask GitHub to check for new games. Without it, new games arrive a few times a day.</p>'}
-    </div>` : ''}
+    ${freshBoxHtml()}
     <h3>Ratings</h3>
     ${ratingsHtml() || '<p class="muted small">No rated games yet.</p>'}
     <h3>Your play, before and since ${p.start}</h3>
@@ -577,15 +604,103 @@ function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGam
     renderProgress(p, trained);
     body.scrollTop = y;
   }));
-  document.querySelector<HTMLButtonElement>('#p-refresh')?.addEventListener('click', async (e) => {
-    const f = ctx.fresh!;
-    const b = e.currentTarget as HTMLButtonElement; // read before the first await (it is null afterwards)
-    if (!(await f.canAsk())) return f.openSettings();
-    b.disabled = true;
-    $('#p-fresh').textContent = 'Asking GitHub…';
-    const msg = await f.ask();
-    $('#p-fresh').innerHTML = msg ? esc(msg) : (freshLine = await f.line());
-    b.disabled = false;
-  });
+  wireFreshBox();
   $('#p-open').addEventListener('click', () => go(showOpenings, () => renderProgress(p, trained)));
+}
+
+// ---------------------------------------------------------------- Today (2.8.0)
+
+let todayTc: DayTc['tc'] | null = null;
+
+async function showToday() {
+  frame('Today', '<p class="muted">Loading…</p>');
+  let f: InsightsFile;
+  try {
+    f = await load<InsightsFile>('data/insights.json');
+  } catch {
+    frame('Today', '<p>The numbers aren’t available offline yet. Open this screen once while online.</p>');
+    return;
+  }
+  freshLine = (await ctx.fresh?.line()) ?? '';
+  canAsk = (await ctx.fresh?.canAsk()) ?? false;
+  if (!f.day || !f.day.tcs.length) {
+    frame('Today', `<p>The day’s numbers arrive with the next rebuild.</p>${freshBoxHtml()}`);
+    wireFreshBox();
+    return;
+  }
+  if (!f.day.tcs.some((t) => t.tc === todayTc)) todayTc = defaultDayTc(f.day);
+  renderToday(f.day);
+}
+
+function renderToday(d: DayData) {
+  const t = d.tcs.find((x) => x.tc === todayTc) ?? d.tcs[0];
+  const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  const isToday = d.date === localIso(new Date());
+  const pc = (r: XN) => (rate(r) === null ? '–' : `${Math.round(rate(r)!)}%`);
+  const cell = (r: XN, share: boolean) => `${share ? pc(r) : rateText(r)}<span class="k"> (${r.x.toLocaleString()}/${r.n.toLocaleString()})</span>`;
+  const row = (name: string, r: DayRow, share = false) => `<tr><td>${esc(name)}</td><td>${cell(r.day, share)}</td><td>${cell(r.prev, share)}</td></tr>`;
+  const head = `<thead><tr><th></th><th>${isToday ? 'Today' : 'This day'}</th><th>${d.compare_days} days before</th></tr></thead>`;
+  const sgn = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(1)}`;
+  const drill = ctx.train?.count(d.from) ?? 0;
+  const moment = (m: DayTc['moments'][number], i: number) => `<div class="fact moment">
+      <h4>${esc(momentTitle(m))}</h4>
+      <div class="mini-board small" id="mo-${i}"></div>
+      <p class="stat">Stockfish’s move: <b>${esc(m.line[0] ?? sanOf(m.fen, m.best))}</b>. Win% ${m.wb} → ${m.wa}.</p>
+      ${m.line.length > 1 ? `<p class="samp">Stockfish’s line: ${esc(m.line.join(' '))}</p>` : ''}
+      ${m.reply?.length ? `<p class="samp">Stockfish’s reply to ${esc(m.played_san)}: ${esc(m.reply[0])}</p>` : ''}
+      <p class="samp">${m.tags.length ? `${esc(tagNames(m.tags))} · ` : ''}${m.clk === null ? '' : `${m.clk < 10 ? m.clk.toFixed(1) : Math.round(m.clk)} s on your clock · `}game ended ${hm(m.t)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">open the game</a></p>
+    </div>`;
+  frame('Today', `
+    <p class="muted small">${isToday ? '' : `No games from today are in the app yet. This is your latest day with games.<br>`}<b>${dayLabel(d.date)}</b> · games that ended ${hm(d.from)} to ${hm(d.to)}.
+      From your stored games and Stockfish’s stored analysis.</p>
+    ${freshBoxHtml()}
+    ${d.tcs.length > 1 ? seg('d-tc', d.tcs.map((x) => [x.tc, `${cap(x.tc)} · ${x.games}`] as [string, string]), t.tc) : ''}
+    <div class="fact">
+      <h4>${cap(t.tc)}: ${plural(t.games, 'game')}</h4>
+      <p class="big2"><b>${t.w}</b> <span class="lab">won</span> <b>${t.l}</b> <span class="lab">lost</span>${t.d ? ` <b>${t.d}</b> <span class="lab">drawn</span>` : ''}</p>
+      ${t.ratings.map((r) => `<p class="stat">${esc(ratingText(r))}</p>`).join('')}
+      ${t.vs_expected.n ? `<p class="samp">Against the ratings: ${sgn(t.vs_expected.x)} games in ${plural(t.vs_expected.n, 'rated game')} (your score minus the score the two ratings predict).
+        The ${d.compare_days} days before: ${sgn(t.prev_vs_expected.x)} in ${plural(t.prev_vs_expected.n, 'game')}.</p>` : ''}
+    </div>
+    <p class="muted small">One day is a small sample, so nothing below is called better or worse. The tested comparisons are on the Progress screen.
+      In brackets: the counts behind each number. Compared with your ${plural(t.prev_games, `${t.tc} game`)} of the ${d.compare_days} days before.</p>
+    <div class="fact"><h4>How the day went</h4>
+      <table class="cmp">${head}<tbody>${t.rows.map((r) => row(DAY_ROWS[r.id]?.title ?? r.id, r, r.id !== 'blunders')).join('')}</tbody></table>
+      <p class="samp">${Object.values(DAY_ROWS).map((r) => `${r.title}: ${r.what}`).join(' ')}</p></div>
+    <div class="fact"><h4>Blunders per 100 moves, by stage of the game</h4>
+      <table class="cmp">${head.replace('<th></th>', '<th>Moves</th>')}<tbody>${t.stages.map((r) => row(r.id.replace('-', '–'), r)).join('')}</tbody></table></div>
+    <div class="fact"><h4>Blunders per 100 moves, by clock left</h4>
+      <table class="cmp">${head.replace('<th></th>', '<th>Your clock</th>')}<tbody>${t.clock.map((r) => row(CLOCK_NAMES[r.id] ?? r.id, r)).join('')}</tbody></table>
+      <p class="samp">Your clock before the move, as a share of the starting time.</p></div>
+    <div class="fact"><h4>Kinds of blunder, per 100 games</h4>
+      <table class="cmp">${head.replace('<th></th>', '<th>Kind</th>')}<tbody>${t.types.map((r) => row(TYPE_NAMES[r.id] ?? r.id, r)).join('')}</tbody></table>
+      <p class="samp">Deep-checked blunders carrying each tag (one blunder can carry several). In brackets: blunders/games.</p></div>
+    <div class="fact"><h4>Sitting by sitting</h4>
+      <table><thead><tr><th>Time</th><th>Games</th><th>Results</th><th>Blunders /100 moves</th></tr></thead><tbody>${t.sittings.map((s) => `<tr><td>${hm(s.from)}–${hm(s.to)}</td><td>${s.games}</td>
+        <td class="res">${esc(s.results)}</td><td>${rateText(s.blunders)}<span class="k"> (${s.blunders.x}/${s.blunders.n})</span></td></tr>`).join('')}</tbody></table>
+      <p class="samp">A sitting: games that start within 15 minutes of the one before. Results in the order played.
+        ${t.after_loss.w + t.after_loss.l + t.after_loss.d ? `The game straight after a loss, same sitting: ${t.after_loss.w} won, ${t.after_loss.l} lost${t.after_loss.d ? `, ${t.after_loss.d} drawn` : ''}.` : ''}</p></div>
+    ${t.tips.length ? `<h3>General advice</h3>
+      <p class="muted small">Fixed texts, the same as on the Insights screen. Each one appears when a count from this day meets a fixed rule; the rule is written under it.</p>
+      ${t.tips.map((p) => `<div class="fact"><div class="tip first"><span class="tl">Tip · general advice, fixed text</span>${esc(p.text)}</div><p class="samp">${esc(tipWhy(p.id, t, d.rules))}</p></div>`).join('')}` : ''}
+    <h3>The biggest swings</h3>
+    ${t.moments.length ? `<p class="muted small">The ${plural(t.moments.length, 'blunder')} that lost the most Win%, of ${t.deep_blunders} deep-checked that day (at most 2 per game). Red arrow: your move. Green arrow: Stockfish’s move.</p>
+      ${ctx.train ? `<div class="buttons"><button id="d-drill" class="secondary"${drill ? '' : ' disabled'}>${drill ? `Drill this day’s games: ${plural(Math.min(drill, 10), 'card')}${drill > 10 ? ` of ${drill}` : ''}` : 'No cards left to drill from this day'}</button></div>` : ''}
+      ${t.moments.map(moment).join('')}` : '<p class="muted small">No deep-checked blunders that day.</p>'}`);
+  const body = $('#page-body');
+  t.moments.forEach((m, i) => {
+    const [a, b] = uciSquares(m.played);
+    const [c, e] = uciSquares(m.best);
+    Chessground($(`#mo-${i}`), {
+      fen: m.fen, orientation: m.color, viewOnly: true, coordinates: false, animation: { enabled: false },
+      drawable: { enabled: false, visible: true, autoShapes: [
+        { orig: c as Key, dest: e as Key, brush: 'green' }, { orig: a as Key, dest: b as Key, brush: 'red' }] },
+    });
+  });
+  body.querySelectorAll<HTMLButtonElement>('#d-tc button').forEach((b) => b.addEventListener('click', () => {
+    todayTc = b.dataset.v as DayTc['tc'];
+    renderToday(d);
+  }));
+  wireFreshBox();
+  document.querySelector('#d-drill')?.addEventListener('click', () => ctx.train!.start(d.from));
 }

@@ -1,0 +1,48 @@
+// The Today screen's fixed wording and small helpers (src/today.ts). Bare counts only.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dayLabel, defaultDayTc, localIso, momentTitle, rate, rateText, tagNames, tipWhy, type DayData, type DayTc } from '../src/today.ts';
+
+const xn = (x: number, n: number) => ({ x, n });
+const tc = (over: Partial<DayTc> = {}): DayTc => ({
+  tc: 'bullet', games: 38, w: 25, l: 13, d: 0, prev_games: 239, ratings: [], vs_expected: xn(5.6, 38), prev_vs_expected: xn(-4.1, 239),
+  rows: [{ id: 'blunders', day: xn(94, 497), prev: xn(582, 3166) }, { id: 'converted', day: xn(18, 25), prev: xn(79, 148) },
+    { id: 'lost_on_time', day: xn(4, 25), prev: xn(35, 148) }],
+  stages: [{ id: '1-10', day: xn(40, 314), prev: xn(236, 1968) }, { id: '11-20', day: xn(35, 119), prev: xn(239, 837) }],
+  clock: [], types: [], sittings: [], after_loss: { w: 9, l: 2, d: 0 }, loss_run: 3, rush: xn(3, 41), deep_blunders: 134, moments: [], tips: [],
+  ...over,
+});
+const rules = { danger: { min_moves: 30, ratio: 2 }, thrown: { min_lost_on_time: 2 }, rushing: { min_blunders: 3 }, tilt: { min_run: 3 } };
+
+test('rates: x per 100 n, and a dash when there is nothing to divide by', () => {
+  assert.equal(rate(xn(94, 497))!.toFixed(1), '18.9');
+  assert.equal(rate(xn(0, 0)), null);
+  assert.equal(rateText(xn(18, 25), 0, '%'), '72%');
+  assert.equal(rateText(xn(0, 0)), '–');
+});
+
+test('day label and the device date do not depend on the time zone of the file', () => {
+  assert.equal(dayLabel('2026-12-14'), 'Mon, Dec 14');
+  assert.equal(dayLabel('2027-01-01'), 'Fri, Jan 1');
+  assert.equal(localIso(new Date(2026, 11, 4, 23, 59)), '2026-12-04');
+});
+
+test('every tip carries the counts and the rule that made it appear', () => {
+  const t = tc();
+  assert.equal(tipWhy('danger', t, rules), 'Shown because your blunder rate in moves 11–20 (35 in 119 moves) was at least twice the rate in moves 1–10 (40 in 314).');
+  assert.equal(tipWhy('thrown', t, rules), 'Shown because you lost 4 of 25 winning games on time (the rule: 2 or more).');
+  assert.match(tipWhy('rushing', t, rules), /^Shown because 3 of your 41 moves in clearly winning positions with under 10% of the clock left were blunders/);
+  assert.equal(tipWhy('tilt', t, rules), 'Shown because you lost 3 games in a row in one sitting (the rule: 3 or more).');
+  assert.equal(tipWhy('something-newer', t, rules), '');
+});
+
+test('moment wording and tag names are fixed text', () => {
+  assert.equal(momentTitle({ move: 28, color: 'white', played_san: 'Qd3' } as never), 'Move 28 as White: you played Qd3');
+  assert.equal(tagNames(['thrown win', 'hung piece', 'unknown']), 'Thrown win · Hung piece · unknown');
+});
+
+test('opens on the time control with the most games that day', () => {
+  const d = { tcs: [tc({ tc: 'blitz', games: 3 }), tc({ tc: 'bullet', games: 38 })] } as DayData;
+  assert.equal(defaultDayTc(d), 'bullet');
+  assert.equal(defaultDayTc({ tcs: [] } as unknown as DayData), null);
+});
