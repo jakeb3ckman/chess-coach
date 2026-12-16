@@ -1,17 +1,17 @@
 {
- "hash": "932efc1aa75fa806",
+ "hash": "6eccda13fd693554",
  "date": "2026-12-15",
  "model": "claude-opus-5-5",
- "at": 1797377151,
- "summary": "You played 32 bullet games and finished even at 16 wins and 16 losses, with your rating going from 435 to 428. You blundered 16.2 times per 100 moves, against 18.5 in the 28 days before. You reached 14 winning games and won 8 of them. The biggest swings came in games you were winning, often by missing a mate or allowing one.",
+ "at": 1797395040,
+ "summary": "You played 34 bullet games and finished even at 17 wins and 17 losses, with your rating going from 435 to 428. You blundered a bit less than in the 28 days before, 16.2 per 100 moves against 18.5. What decided the day was throwing away won positions. Every one of your 8 biggest blunders came when you were winning, and you won 8 of your 15 winning games. You also won your one blitz game.",
  "stands_out": [
-  "Mate decided several big swings. Blunders 1 and 2, both in game 3, allowed mate in one with cxd5#. Blunder 6 allowed mate in one with Rd8#. In blunder 3 you missed mate in 1 with Bf7#.",
-  "In blunders 3, 4, 7 and 8, the piece you lost was already attacked before your move, and your move did not deal with it.",
-  "In blunders 1, 4, 5 and 7 you missed taking a piece that nothing defended, such as the queen on e3 in blunder 4 and the rook on c5 in blunder 5."
+  "Blunders 1, 2 and 7 each allowed mate in one. Blunders 1 and 2 came back to back in game 2, both allowing cxd5#.",
+  "In blunders 3, 4 and 5 your piece was already attacked before your move, and you moved something else. In blunders 3 and 4 that piece was your queen.",
+  "You often missed a free capture. Stockfish's move took a piece that nothing defended in blunders 1, 3, 5 and 6, and in blunder 4 you had mate in 1 with Bf7#."
  ],
  "try_next": [
-  "When you are winning, check every check and capture your opponent has before you move. Blunders 1, 2 and 6 each allowed mate in one.",
-  "Before each move, ask which of your pieces is attacked right now. In blunders 3, 4, 7 and 8 an already attacked piece was taken.",
-  "Your blunder rate was 38.5 per 100 moves with 10-20% of your clock left and 14.0 with more than 50%. Move faster early so you keep more time for the later moves."
+  "Before each move, look at what is attacked right now, your queen first. If something is under attack, deal with it before you do anything else.",
+  "Before each move, check what your opponent's checks and captures would be after your move. Three of your biggest blunders allowed mate in one.",
+  "When you are clearly winning, look for undefended pieces you can take. With 10-20% of your clock left you made 38.5 blunders per 100 moves, so make your moves earlier in the game quicker and save time."
  ]
 }
