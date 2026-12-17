@@ -1,17 +1,17 @@
 {
- "hash": "f062a7f699f659be",
+ "hash": "fb424fd29588b81f",
  "date": "2026-12-16",
  "model": "claude-opus-5-5",
- "at": 1797445815,
- "summary": "You played 36 bullet games, won 15 and lost 21, and went from 428 to 383. You blundered less often than before, 14.9 per 100 moves against 18.4. What decided the day was winning positions that got away: you won 11 of 26 games where you were winning, and lost 10 of them on time. All 8 of your biggest blunders came from positions where you were clearly ahead.",
+ "at": 1797467377,
+ "summary": "In bullet you played 42 games, won 18 and lost 24, and your rating went from 428 to 383. You blundered less than before, 15.7 per 100 moves against 18.4. What decided the day was winning games: you reached 28 and won only 12. 10 of them were lost on time, 36% against 21% before. All 8 of your biggest blunders threw away a win. Your one blitz game was a loss.",
  "stands_out": [
-  "In blunders 2, 4, 5 and 7, the piece that was taken was already attacked before your move. You moved something else and it was lost.",
-  "In blunders 2, 5, 7 and 8 you also missed a capture of your own. In blunders 2 and 8 that piece was defended by nothing.",
-  "Most blunders came in the middle of the game, 22.2 per 100 moves at moves 11-20 and 25.0 at moves 21-30, and with 20-50% of your clock left, 34.1 per 100 moves."
+  "In blunders 3, 5, 6 and 8 the piece you lost was already attacked before your move. You moved something else, and it was taken.",
+  "In blunder 1 you could have taken the pawn on g2, which nothing defended. In blunder 3 you could have taken the queen on d2, which nothing defended.",
+  "Blunders 1, 4 and 7 came with under 4 seconds on your clock. Your blunder rate was highest with 20-50% of your clock left, at 32.3 per 100 moves, and in moves 21-30, at 26.0."
  ],
  "try_next": [
-  "Before each move, check if one of your pieces is already attacked. In blunders 2, 4, 5 and 7, that piece was lost on the next move.",
-  "Before each move, look at what you can take. In blunders 2 and 8, a piece that nothing defended was there for you.",
-  "When you are winning, play faster and simpler. You lost 10 winning games on time, 38% against 21% before."
+  "Before each move, ask if one of your pieces is already attacked. If it is, deal with it first.",
+  "Before you move, check if any of their pieces can be taken for free. Look first at anything that checks or captures.",
+  "When you are winning, play faster and simpler, so you do not lose on time. 10 winning games ended that way today."
  ]
 }
