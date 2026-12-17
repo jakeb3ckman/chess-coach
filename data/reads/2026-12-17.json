@@ -1,17 +1,17 @@
 {
- "hash": "a31ee1faac9d951f",
+ "hash": "70976fb993154bc6",
  "date": "2026-12-17",
  "model": "claude-opus-5-5",
- "at": 1797518493,
- "summary": "You played 12 bullet games and won 9, lost 3, moving from 408 to 457, which was also your high for the day. You turned 6 of 8 winning games into wins, 75 percent against 55 percent in the 28 days before. Your blunder rate was 16.1 per 100 moves, against 18.1 before. The biggest blunders still threw away won positions, often by leaving a piece that was already under attack.",
+ "at": 1797522762,
+ "summary": "You played 16 bullet games and won 9, lost 7, moving your rating from 408 to 425. The day had a run of six straight wins, then ended with four losses in a row. You had a winning position in 11 games but won 6 of them, and 3 were lost on time. Most of your biggest blunders came in games you were winning.",
  "stands_out": [
-  "In blunders 1, 2, 3 and 5, the piece you lost was already attacked before your move: your queen on e6, your knight on c5 twice, and your knight on b5.",
-  "Some chances to take something for free went missed twice in a row. In blunders 2 and 3, Nxe4+ took a knight that nothing defended. In blunders 6 and 7, Nxc2+ took a pawn that nothing defended.",
-  "In game 1, blunder 4 (Qxe6) gave your queen for a knight, where fxe6 took with the pawn. On the next move, blunder 1 lost the queen on e6. Your blunder rate was highest in moves 21-30, at 40.0 per 100 moves."
+  "Blunders 1, 4, 5 and 8 left a piece that was already attacked before your move. In blunders 4 and 5 it was the same knight on c5, two moves in a row in game 3.",
+  "You missed captures. In blunder 2 you could take the queen on e5, which nothing defended. In blunder 3 you could take the queen on f5 with the pawn. Both came in game 5.",
+  "Your blunder rate was highest in moves 21-30, at 47.1 per 100 moves, and when you had 10-20% of your clock left, at 42.9."
  ],
  "try_next": [
-  "Before each move, ask one question: is any of my pieces attacked right now? In blunders 1, 2, 3 and 5, the answer was yes.",
-  "When you capture, check what can take back. If you can capture with a pawn instead of your queen, as with fxe6 in blunder 4, look at that first.",
-  "Look at the checks you can give that also capture, like Nxe4+ and Nxc2+. Each was there for two moves in a row and went unplayed."
+  "Before each move, check which of your pieces is attacked right now. In blunders 1, 4, 5 and 8 the piece was already attacked before you moved.",
+  "Before you move, look at what you can capture. In blunder 6, taking the knight on e6 with the pawn (fxe6) was the move, not with your queen.",
+  "After two losses in a row, take a short break. You ended the day with four losses in one sitting."
  ]
 }
