@@ -1,17 +1,17 @@
 {
- "hash": "70976fb993154bc6",
+ "hash": "0af9b3329de1d070",
  "date": "2026-12-17",
  "model": "claude-opus-5-5",
- "at": 1797522762,
- "summary": "You played 16 bullet games and won 9, lost 7, moving your rating from 408 to 425. The day had a run of six straight wins, then ended with four losses in a row. You had a winning position in 11 games but won 6 of them, and 3 were lost on time. Most of your biggest blunders came in games you were winning.",
+ "at": 1797532984,
+ "summary": "You played 17 bullet games and finished 10 won, 7 lost, rating 408 to 433. You won 1.4 games more than the ratings predicted. Your blunder rate was 17.4 per 100 moves, close to 18.1 before. Most of your biggest blunders threw away a win, and they all came between moves 13 and 27.",
  "stands_out": [
-  "Blunders 1, 4, 5 and 8 left a piece that was already attacked before your move. In blunders 4 and 5 it was the same knight on c5, two moves in a row in game 3.",
-  "You missed captures. In blunder 2 you could take the queen on e5, which nothing defended. In blunder 3 you could take the queen on f5 with the pawn. Both came in game 5.",
-  "Your blunder rate was highest in moves 21-30, at 47.1 per 100 moves, and when you had 10-20% of your clock left, at 42.9."
+  "Blunders 1, 4, 5 and 8 left a piece that was already attacked before your move, and it was taken: your queen on e6, your knight on c5 twice, your knight on b5.",
+  "In blunders 2, 4, 5 and 7 you missed taking something that nothing defended: a queen, a knight twice, a pawn. In blunder 3 you missed taking the queen on f5 with a pawn.",
+  "Your blunder rate was highest at moves 21-30 (47.4 per 100 moves) and with 10-20% of your clock left (50.0). Of 11 winning games you won 6 and lost 3 on time."
  ],
  "try_next": [
-  "Before each move, check which of your pieces is attacked right now. In blunders 1, 4, 5 and 8 the piece was already attacked before you moved.",
-  "Before you move, look at what you can capture. In blunder 6, taking the knight on e6 with the pawn (fxe6) was the move, not with your queen.",
-  "After two losses in a row, take a short break. You ended the day with four losses in one sitting."
+  "Before each move, ask what of yours is attacked right now. In game 3 the knight on c5 stayed attacked for two moves in a row.",
+  "Before each move, look for what of theirs you can take. Blunders 2 and 3 skipped taking a queen.",
+  "When you capture, check what recaptures. In blunder 6 your queen took on e6 and their rook took it back. Stockfish gave taking with the pawn instead."
  ]
 }
