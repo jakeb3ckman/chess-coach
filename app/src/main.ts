@@ -10,12 +10,13 @@ import {
 } from './db.ts';
 import { dayKey, returnText } from './day.ts';
 import {
-  chooseRecentCards, chooseSetCards, counts, deriveSet, extraSetForecast, isComplete, isSetEvent, SET_SIZE,
+  chooseEndgameCards, chooseRecentCards, chooseSetCards, counts, deriveSet, extraSetForecast, isComplete, isSetEvent, SET_SIZE,
   newStartedTodayIn, nextStatus, type DaySet,
 } from './session.ts';
 import { DEFAULT_RULES, judge, rightMoves } from './leak.ts';
 import { filterOk, filterOptions, type FilterOption, type NewFilter } from './filter.ts';
 import { cleanSolves, secs } from './times.ts';
+import { END_TYPES } from './endgames.ts';
 import { openPage, closePage, openPageName, type PageCtx } from './pages.ts';
 import { codeRepo, DEFAULT_API as CHECK_API, EXPECT_MS, mayAutoCheck, requestCheck, whenText, type CheckConfig } from './gamecheck.ts';
 import * as board from './board.ts';
@@ -405,6 +406,19 @@ function cardsInTodaysSets(): Set<string> {
   return s;
 }
 
+/** The next ordinary set under today's choice of new cards. "Most recent games" goes back
+ * game by game, newest first, until the set is full; reviews from older games then wait. */
+function pickSet(now: Date): { ids: string[]; fresh: number; reviews: number; waiting: number } {
+  const ex = cardsInTodaysSets(), opening = openingAllowed(app.today);
+  if (app.filter === 'recent') {
+    const r = chooseRecentCards(app.cards, app.states, now, SET_SIZE, -Infinity, ex, opening);
+    const due = chooseSetCards(app.cards, app.states, now, Infinity, ex, 0, () => false).due;
+    return { ids: r.ids, fresh: r.fresh, reviews: r.reviews, waiting: due.filter((id) => !r.ids.includes(id)).length };
+  }
+  const p = chooseSetCards(app.cards, app.states, now, SET_SIZE, ex, opening, filterOk(app.filter));
+  return { ids: [...p.due, ...p.fresh], fresh: p.fresh.length, reviews: p.due.length, waiting: p.waiting };
+}
+
 /** On a new study day, switch to it and make its first set. */
 async function ensureToday() {
   const now = new Date();
@@ -417,8 +431,8 @@ async function ensureToday() {
     rederive();
   }
   if (app.set.round === 0) {
-    const pick = chooseSetCards(app.cards, app.states, now, SET_SIZE, cardsInTodaysSets(), openingAllowed(today), filterOk(app.filter));
-    const ids = [...pick.due, ...pick.fresh];
+    const pick = pickSet(now);
+    const ids = pick.ids;
     if (ids.length) {
       app.pendingSet = setEvent(1, ids); // provisional until the first answer
       app.dayEvents.push(app.pendingSet);
@@ -438,11 +452,13 @@ function filterSelect(): string {
   const opts = filterOptions(app.cards, (id) => app.states.has(id));
   if (!opts[0].fresh) return '';
   if (!opts.some((o) => o.value === app.filter)) opts.push({ value: app.filter, label: 'Earlier choice', fresh: 0 });
-  const opt = (o: FilterOption) => `<option value="${esc(o.value)}"${o.value === app.filter ? ' selected' : ''}>${esc(o.label)} · ${o.fresh.toLocaleString()} new</option>`;
+  const opt = (o: FilterOption) => `<option value="${esc(o.value)}"${o.value === app.filter ? ' selected' : ''}>${esc(o.label)}${o.value === 'recent' ? '' : ` · ${o.fresh.toLocaleString()} new`}</option>`;
   const grp = (c: 'white' | 'black') => `<optgroup label="Openings as ${c === 'white' ? 'White' : 'Black'}">${opts.filter((o) => o.group === c).map(opt).join('')}</optgroup>`;
   return `<label class="nf">New cards
     <select id="nf">${opts.filter((o) => !o.group).map(opt).join('')}${grp('white')}${grp('black')}</select></label>
-    <p class="muted small nf-note">Applies to new cards only; reviews that are due always come.</p>`;
+    <p class="muted small nf-note">${app.filter === 'recent'
+      ? 'The whole set comes from your newest games, going back until it is full. Reviews from older games wait.'
+      : 'Applies to new cards only; reviews that are due always come.'}</p>`;
 }
 
 /** New leak cards still allowed today (at most leak_cards_per_day, inside the 10 new). */
@@ -524,8 +540,8 @@ async function showComplete() {
   idleBoard();
   renderCounts();
   const set = app.set;
-  const pick = chooseSetCards(app.cards, app.states, new Date(), SET_SIZE, cardsInTodaysSets(), openingAllowed(app.today), filterOk(app.filter));
-  const more = pick.due.length + pick.fresh.length;
+  const pick = pickSet(new Date());
+  const more = pick.ids.length;
   let html: string;
   if (set.cards.length === 0) {
     banner('done', 'Nothing to review right now.');
@@ -538,13 +554,13 @@ async function showComplete() {
   }
   if (more) {
     const { rate, n } = await firstTryRate();
-    const f = extraSetForecast(pick.fresh.length, rate);
+    const f = extraSetForecast(pick.fresh, rate);
     const parts = [];
-    if (pick.fresh.length) parts.push(`${pick.fresh.length} new card${pick.fresh.length === 1 ? '' : 's'}`);
-    if (pick.due.length) parts.push(`${pick.due.length} review${pick.due.length === 1 ? '' : 's'} due now`);
+    if (pick.fresh) parts.push(`${pick.fresh} new card${pick.fresh === 1 ? '' : 's'}`);
+    if (pick.reviews) parts.push(`${pick.reviews} review${pick.reviews === 1 ? '' : 's'} due now`);
     html += `<div class="forecast"><p><b>Another set:</b> ${parts.join(' and ')}.</p>`;
     if (pick.waiting) html += `<p class="muted">${pick.waiting} more review${pick.waiting === 1 ? ' is' : 's are'} due after that. They wait until you start a set; nothing is added on its own.</p>`;
-    if (pick.fresh.length) {
+    if (pick.fresh) {
       html += `<p class="muted">The new cards add about <b>${f.tomorrow}</b> review${f.tomorrow === 1 ? '' : 's'} tomorrow and <b>${f.dayAfter}</b> the day after
         (a miss comes back tomorrow, a right first answer in 2 days; based on ${n >= 5 ? `your first-try rate of ${Math.round(rate * 100)}% over the last 14 days` : 'an assumed 50% first-try rate until you have more reviews'}).</p>`;
     }
@@ -564,7 +580,7 @@ async function showComplete() {
   $('#see-progress')?.addEventListener('click', () => openPage('progress', pageCtx()));
   $('#another')?.addEventListener('click', async () => {
     $('#another').setAttribute('disabled', '');
-    await startSet(set.round + 1, [...pick.due, ...pick.fresh]);
+    await startSet(set.round + 1, pick.ids);
     await setMeta(app.db, 'paused', null);
     showNext();
   });
@@ -591,6 +607,9 @@ function pageCtx(): PageCtx {
     train: {
       count: (since) => chooseRecentCards(app.cards, app.states, new Date(), Infinity, since, cardsInTodaysSets(), openingAllowed(app.today)).ids.length,
       start: (since) => void startRecent(since),
+      endCount: (types) => chooseEndgameCards(app.cards, app.states, new Date(), Infinity, types, cardsInTodaysSets()).length,
+      endTotal: (types) => app.cards.filter((c) => c.end && types.includes(c.end)).length,
+      endStart: (types) => void startChosen(() => chooseEndgameCards(app.cards, app.states, new Date(), SET_SIZE, types, cardsInTodaysSets())),
     },
     fresh: {
       line: () => checkLine(new Date(), 'numbers'),
@@ -653,7 +672,11 @@ async function openRecent() {
 }
 
 /** Start a set of cards from games that ended at or after `since`, in place of the current one. */
-async function startRecent(since: number) {
+const startRecent = (since: number) => startChosen(() =>
+  chooseRecentCards(app.cards, app.states, new Date(), SET_SIZE, since, cardsInTodaysSets(), openingAllowed(app.today)).ids);
+
+/** Start a set in place of the current one. `choose` runs after a waiting answer is graded. */
+async function startChosen(choose: () => string[]) {
   // A card answered right and waiting for Next keeps its answer: grade it as Next would.
   const waitingGrade = await getMeta<{ day: string; card: string }>(app.db, 'pending_grade');
   if (waitingGrade?.day === app.today) await grade(waitingGrade.card, Rating.Good);
@@ -663,10 +686,10 @@ async function startRecent(since: number) {
     app.dayEvents = app.dayEvents.filter((x) => x !== p);
     rederive();
   }
-  const pick = chooseRecentCards(app.cards, app.states, new Date(), SET_SIZE, since, cardsInTodaysSets(), openingAllowed(app.today));
-  if (!pick.ids.length) return showNext();
+  const ids = choose();
+  if (!ids.length) return showNext();
   closePage();
-  await startSet(app.set.round + 1, pick.ids);
+  await startSet(app.set.round + 1, ids);
   await setMeta(app.db, 'paused', null);
   app.cg.redrawAll();
   showNext();
@@ -737,7 +760,7 @@ function setupGameCheck() {
   onOpen();
   void getMeta<number>(app.db, 'gamecheck_last').then((last) => { if (last && Date.now() - last < EXPECT_MS) watchForData(); });
   const page = sessionStorage.getItem('reopen_page');
-  if (page === 'openings' || page === 'insights' || page === 'progress' || page === 'today') {
+  if (page === 'openings' || page === 'insights' || page === 'progress' || page === 'today' || page === 'endgames') {
     sessionStorage.removeItem('reopen_page');
     openPage(page, pageCtx());
   }
@@ -1048,6 +1071,7 @@ async function showAnswer() {
   if (sh.clean) void showTime(sh, sh.clean);
 
   const tags = [card.color === 'white' ? 'White' : 'Black', ...card.tags];
+  if (card.end && END_TYPES[card.end]) tags.push(`endgame: ${END_TYPES[card.end].name.toLowerCase()}`);
   if (st && st.habit > 0) tags.push(`habit ×${st.habit}`);
   const analysis = `https://lichess.org/analysis/standard/${card.fen.replace(/ /g, '_')}?color=${card.color}`;
   const drop = (g.win_before - g.win_after).toFixed(1);

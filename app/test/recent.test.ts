@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chooseRecentCards, occTime, recentCards } from '../src/session.ts';
+import { chooseEndgameCards, chooseRecentCards, occTime, recentCards } from '../src/session.ts';
 import { codeRepo, mayAutoCheck, MIN_GAP_MS, requestCheck, whenText } from '../src/gamecheck.ts';
 import { applyEvent, getScheduler, Rating, type CardState } from '../src/scheduler.ts';
 import type { AppCard, CardsFile } from '../src/types.ts';
@@ -95,4 +95,25 @@ test('game times are worded from the device’s clock', () => {
   assert.equal(whenText(at(12, 11, 59), now), 'today 11:59 am');
   assert.equal(whenText(at(11, 21, 5), now), 'yesterday 9:05 pm');
   assert.equal(whenText(at(3, 16, 5), now), 'Dec 3, 4:05 pm');
+});
+
+test('endgame drill: types in the order given, reviews before new cards, then newest; only endgame cards', async () => {
+  const end = (c: AppCard, t: string): AppCard => ({ ...c, end: t });
+  const cards = [
+    end(mk('rookNew', [T(12)]), 'rook'), mk('middlegame', [T(12)]), end(mk('minorOld', [T(2)]), 'minor'), end(mk('minorNew', [T(8)]), 'minor'),
+    end(mk('minorDue', [T(1)]), 'minor'), end(mk('minorLearned', [T(3)]), 'minor'), end(mk('queen', [T(12)]), 'queen'),
+  ];
+  const states = new Map<string, CardState>([
+    ['minorDue', await trained('minorDue', new Date(2026, 11, 9, 20), Rating.Again)],
+    ['minorLearned', await trained('minorLearned', new Date(2026, 11, 11, 20), Rating.Easy)],
+  ]);
+  assert.deepEqual(chooseEndgameCards(cards, states, now, 10, ['minor', 'rook']), ['minorDue', 'minorNew', 'minorOld', 'rookNew']);
+  assert.deepEqual(chooseEndgameCards(cards, states, now, 2, ['rook', 'minor']), ['rookNew', 'minorDue']);
+  assert.deepEqual(chooseEndgameCards(cards, states, now, 10, ['minor'], new Set(['minorDue'])), ['minorNew', 'minorOld']);
+});
+
+test('most recent games: goes back as far as needed to fill the set', () => {
+  const cards = Array.from({ length: 14 }, (_, i) => mk(`g${i}`, [T(1) - i * 30 * 86_400])); // one card a month, newest first
+  const r = chooseRecentCards([...cards].reverse(), new Map(), now, 10, -Infinity);
+  assert.deepEqual(r.ids, cards.slice(0, 10).map((c) => c.id));
 });

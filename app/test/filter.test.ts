@@ -25,8 +25,8 @@ test('filter: colour and opening group (colour and name together)', () => {
   assert.deepEqual(cards.filter(filterOk('o:black:Italian Game')).map((c) => c.id), ['c8']);
   assert.equal(cards.filter(filterOk('all')).length, cards.length);
   const opts = filterOptions(cards, (id) => id === 'c0');
-  assert.deepEqual(opts.slice(0, 3).map((o) => [o.value, o.fresh]), [['all', 8], ['white', 4], ['black', 4]]);
-  assert.deepEqual(opts.slice(3).map((o) => [o.group, o.label, o.fresh]),
+  assert.deepEqual(opts.slice(0, 4).map((o) => [o.value, o.fresh]), [['all', 8], ['recent', 8], ['white', 4], ['black', 4]]);
+  assert.deepEqual(opts.slice(4).map((o) => [o.group, o.label, o.fresh]),
     [['white', 'Italian Game', 4], ['black', 'Caro-Kann Defense', 2], ['black', 'Italian Game', 1]]);
 });
 

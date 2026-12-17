@@ -185,12 +185,12 @@ def check(read: dict, f: dict) -> list[str]:
     return problems + _claims([read["summary"], *read["stands_out"], *read["try_next"]], f)
 
 
-def _ask(client, messages: list[dict]) -> dict | None:
+def _ask(client, messages: list[dict], system: str = SYSTEM, schema: dict = SCHEMA) -> dict | None:
     """One request. Returns the parsed JSON, or None when the model declined or was cut off."""
     import anthropic
 
-    common = dict(model=MODEL, max_tokens=MAX_TOKENS, system=SYSTEM, messages=messages,
-                  output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": SCHEMA}})
+    common = dict(model=MODEL, max_tokens=MAX_TOKENS, system=system, messages=messages,
+                  output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": schema}})
     try:
         # A declined request is re-run by the API on its default fallback model.
         resp = client.beta.messages.create(betas=[FALLBACK_BETA], fallbacks="default", **common)
@@ -245,6 +245,22 @@ def stored_read(data: Path, day: dict | None) -> dict | None:
     return r if r.get("hash") == facts_hash(f) and not check(r, f) else None
 
 
+def call_api(ask) -> tuple[dict | None, str | None]:
+    """(result of ask(client), None), or (None, what went wrong). An API problem never fails the pipeline."""
+    import anthropic
+
+    try:
+        return ask(anthropic.Anthropic()), None
+    except anthropic.AuthenticationError:
+        return None, "the API key was refused: skipped"
+    except anthropic.RateLimitError:
+        return None, "rate limited: skipped"
+    except anthropic.APIStatusError as e:
+        return None, f"API error {e.status_code}: skipped"
+    except anthropic.APIConnectionError:
+        return None, "could not reach the API: skipped"
+
+
 def run(data: Path, day: dict | None) -> str:
     """The `coach read` command. Returns what it did, for the log."""
     if not day or not day.get("tcs"):
@@ -253,18 +269,9 @@ def run(data: Path, day: dict | None) -> str:
         return "read is up to date"
     if not os.environ.get("ANTHROPIC_API_KEY"):
         return "no ANTHROPIC_API_KEY: skipped"
-    import anthropic
-
-    try:
-        read = write_read(day, anthropic.Anthropic())
-    except anthropic.AuthenticationError:
-        return "the API key was refused: skipped"
-    except anthropic.RateLimitError:
-        return "rate limited: skipped"
-    except anthropic.APIStatusError as e:
-        return f"API error {e.status_code}: skipped"
-    except anthropic.APIConnectionError:
-        return "could not reach the API: skipped"
+    read, error = call_api(lambda client: write_read(day, client))
+    if error:
+        return error
     if read is None:
         return "no read passed the check: nothing published"
     p = read_path(data, day["date"])

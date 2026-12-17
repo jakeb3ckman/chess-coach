@@ -2,7 +2,7 @@
 // group. Due reviews are never filtered. Pure functions, tested directly.
 import type { AppCard } from './types.ts';
 
-/** 'all' | 'white' | 'black' | 'o:<colour>:<opening group name>' */
+/** 'all' | 'recent' (the whole set from the newest games, 2.14.0) | 'white' | 'black' | 'o:<colour>:<opening group name>' */
 export type NewFilter = string;
 
 export function filterOk(f: NewFilter): (c: AppCard) => boolean {
@@ -29,6 +29,7 @@ export function filterOptions(cards: AppCard[], started: (id: string) => boolean
   }
   const opts: FilterOption[] = [
     { value: 'all', label: 'All', fresh: fresh.length },
+    { value: 'recent', label: 'Most recent games', fresh: fresh.length },
     { value: 'white', label: 'White', fresh: n('white') },
     { value: 'black', label: 'Black', fresh: n('black') },
   ];

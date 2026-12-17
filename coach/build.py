@@ -247,6 +247,10 @@ def build_all(store: Store, settings: dict, app_out=None) -> dict:
     read = stored_read(store.data, insights["day"])  # AI-written, shown only with the facts it was written from
     if read:
         insights["day"]["read"] = {k: read[k] for k in ("summary", "stands_out", "try_next", "model", "at")}
+    from .insight_read import stored as stored_insight_read
+    insight_read = stored_insight_read(store.data, insights)  # AI-written, at most once a day
+    if insight_read:
+        insights["read"] = insight_read
     if "progress" in openings:  # rating lines use every stored game, analyzed or not
         from .ratings import rating_lines
         openings["progress"]["ratings"] = rating_lines(list(store.iter_games()), settings)
@@ -258,10 +262,14 @@ def build_all(store: Store, settings: dict, app_out=None) -> dict:
         # occurrence), so the app can count card statuses per opening.
         group_of = {g["id"]: g.get("_group") for g in analyzed}
         seen = cards_seen(cards, store.iter_games(), settings)
+        from .endgames import card_types
+        end = card_types(cards, analyzed)  # the endgame drill
         for c, ac in zip(cards, app["cards"]):
             ac["opening"] = group_of.get(c["occurrences"][0]["game_id"])
             if c["card_id"] in seen:
                 ac["seen"] = seen[c["card_id"]]
+            if c["card_id"] in end:
+                ac["end"] = end[c["card_id"]]
         app["cards"] = leak_cards + app["cards"]  # leak cards first; the app takes at most 3 new ones a day
         # For the recent-games sets: the end of the latest analyzed game, and the latest session.
         app["games_to"] = max((epoch(g["ended_at"]) for g in analyzed), default=None)

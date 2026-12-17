@@ -97,8 +97,10 @@ def main(argv=None):
     elif args.cmd == "read":
         from .read import run as run_read
         path = store.derived / "insights.json"
-        day = json.loads(path.read_text()).get("day") if path.exists() else None
-        print("read:", run_read(store.data, day))
+        built = json.loads(path.read_text()) if path.exists() else {}
+        print("read:", run_read(store.data, built.get("day")))
+        from .insight_read import run as run_insight_read
+        print("insights read:", run_insight_read(store.data, built))
     elif args.cmd == "versions":
         print(json.dumps(versions(), indent=1))
 

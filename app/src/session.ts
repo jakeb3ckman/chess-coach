@@ -214,6 +214,21 @@ export function chooseRecentCards(
   return { ids, fresh, reviews: ids.length - fresh, waiting: usable - ids.length };
 }
 
+/**
+ * The endgame drill (2.14.0): cards from endgame mistakes that are untrained, due,
+ * or wrong again in a game since. Types in the order given (worst first); within a
+ * type, reviews before new cards, then newest game first.
+ */
+export function chooseEndgameCards(
+  cards: AppCard[], states: Map<string, CardState>, now: Date, size: number, types: string[], exclude: Set<string> = new Set(),
+): string[] {
+  const typeOf = new Map(cards.filter((c) => c.end && types.includes(c.end)).map((c) => [c.id, types.indexOf(c.end!)]));
+  const all = recentCards(cards.filter((c) => typeOf.has(c.id)), states, now, 0, exclude);
+  const isNew = (k: RecentKind) => Number(k === 'fresh');
+  return all.sort((a, b) => typeOf.get(a.id)! - typeOf.get(b.id)! || isNew(a.kind) - isNew(b.kind) || b.t - a.t)
+    .slice(0, size).map((c) => c.id);
+}
+
 /** New cards already started today (their first event was today). */
 export function newStartedToday(states: Map<string, CardState>, day: string): number {
   let n = 0;

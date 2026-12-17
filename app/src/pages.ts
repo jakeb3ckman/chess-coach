@@ -59,7 +59,10 @@ interface RatingRow {
   site: 'chesscom' | 'lichess'; tc: 'bullet' | 'blitz' | 'rapid'; start: number | null; now: number; now_date: string;
   games: number; w: number; d: number; l: number; enough: boolean; opp_avg?: number; perf?: number; lo?: number; hi?: number;
 }
-interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData; day?: DayData | null; endgames?: EndgamesData }
+interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData; day?: DayData | null; endgames?: EndgamesData; read?: InsightRead }
+/** The AI-written read of the insights (coach/insight_read.py). Each point names the insight it comes from. */
+interface InsightRead { summary: string; stands_out: ReadPoint[]; try_next: ReadPoint[]; at: number; games: number }
+interface ReadPoint { insight: string; text: string }
 
 export interface PageCtx {
   db: IDBDatabase; byId: Map<string, AppCard>; onClose: () => void;
@@ -71,7 +74,11 @@ export interface PageCtx {
     openSettings: () => void;
   };
   /** Today (2.8.0): a set from the cards of games that ended at or after `since`. */
-  train?: { count: (since: number) => number; start: (since: number) => void };
+  train?: {
+    count: (since: number) => number; start: (since: number) => void;
+    /** Endgames (2.14.0): a set from endgame mistakes of these types, in this order. */
+    endCount: (types: string[]) => number; endTotal: (types: string[]) => number; endStart: (types: string[]) => void;
+  };
 }
 
 type PageName = 'openings' | 'insights' | 'progress' | 'today' | 'endgames';
@@ -390,7 +397,7 @@ async function showInsights() {
     return;
   }
   const fact = (l: InsightLine) => `
-    <div class="fact">
+    <div class="fact" data-insight="${esc(l.id)}">
       <h4>${esc(l.title)}</h4>
       <p class="stat">${esc(l.stat)}</p>
       ${(l.tables ?? []).map(tableHtml).join('')}
@@ -401,7 +408,20 @@ async function showInsights() {
   const shown = f.lines.filter((l) => l.status === 'shown');
   const checked = f.lines.filter((l) => l.status === 'checked');
   const t = f.thresholds;
+  const r = f.read;
+  const titleOf = (id: string) => shown.find((l) => l.id === id)?.title;
+  const points = (ps: ReadPoint[]) => `<ul>${ps.map((p) => `<li>${esc(p.text)}${titleOf(p.insight)
+    ? `<button class="from" data-from="${esc(p.insight)}">See the numbers: ${esc(titleOf(p.insight)!)} ↓</button>` : ''}</li>`).join('')}</ul>`;
+  const readHtml = r ? `<h3>Coach’s read</h3>
+    <div class="fact read">
+      <p class="stat">${esc(r.summary)}</p>
+      ${r.stands_out.length ? `<p class="tt">What stands out</p>${points(r.stands_out)}` : ''}
+      ${r.try_next.length ? `<p class="tt">Try in your next games</p>${points(r.try_next)}` : ''}
+      <p class="samp">Written by AI (Claude) on ${new Date(r.at * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} from the insights below, as they stood after ${r.games.toLocaleString()} games. It is rewritten at most once a day, so a number can be slightly behind. Every number in it was checked against the insight it comes from before it was published.</p>
+    </div>
+    <h3>All insights</h3>` : '';
   frame('Insights', `
+    ${readHtml}
     <p class="muted small">Every number is counted from your ${f.games.toLocaleString()} games and Stockfish's stored analysis, rebuilt each night.
       A line appears only with at least ${t.games} games, ${t.moves} moves or ${t.events} events behind it; a comparison only when ${esc(t.comparisons)}.
       Tips are fixed general advice, kept separate from the numbers.</p>
@@ -409,6 +429,8 @@ async function showInsights() {
     <h3>Training</h3>
     <div id="training"><p class="muted">Counting your reviews…</p></div>
     ${checked.length ? `<details class="checked"><summary>Checked, no clear pattern (${checked.length})</summary>${checked.map(fact).join('')}</details>` : ''}`);
+  $('#page-body').querySelectorAll<HTMLButtonElement>('[data-from]').forEach((b) => b.addEventListener('click', () =>
+    $('#page-body').querySelector(`[data-insight="${b.dataset.from}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
   $('#training').innerHTML = await trainingHtml();
 }
 
@@ -784,6 +806,10 @@ function renderEndgames(e: EndgamesData) {
       <p class="samp">${m.mine.x} in ${plural(m.mine.n, 'move')}; opponents ${m.theirs.x} in ${m.theirs.n.toLocaleString()}.</p>`;
   };
   const boards: { id: string; m: Moment }[] = [];
+  const drillType = (id: string) => {
+    const n = ctx.train?.endCount([id]) ?? 0;
+    return n ? `<div class="buttons drill"><button data-drill="${id}" class="secondary">Drill this type: ${plural(Math.min(n, 10), 'card')}${n > 10 ? ` of ${n}` : ''}</button></div>` : '';
+  };
   const type = (x: EndType) => {
     const n = END_TYPES[x.id] ?? { name: x.id, what: '', tip: '' };
     return `<div class="fact pm"><h4>${esc(n.name)} ${badge(x.verdict)}</h4>
@@ -794,6 +820,7 @@ function renderEndgames(e: EndgamesData) {
       ${moves(x)}
       <p class="samp">Lost on time: ${x.lot} of ${plural(x.l, 'loss', 'losses')}.</p>
       ${x.verdict === 'worse' && n.tip ? `<div class="tip"><span class="tl">Tip · general advice, not computed from your games</span>${esc(n.tip)}</div>` : ''}
+      ${drillType(x.id)}
       ${x.moments.length ? `<details data-type="${x.id}"><summary>Show ${x.moments.length === 1 ? 'a costly blunder' : `${x.moments.length} costly blunders`} on the board</summary>
         ${x.moments.map((m, i) => {
           const id = `eg-${x.id}-${i}`;
@@ -803,12 +830,19 @@ function renderEndgames(e: EndgamesData) {
     </div>`;
   };
   const less = t.clock.find((c) => c.id === 'less');
+  // The drill takes cards from every time control, so its order does too.
+  const order = ranked((e.tcs.find((x) => x.tc === 'all') ?? t).types).map((x) => x.id);
+  const ready = ctx.train?.endCount(order) ?? 0, total = ctx.train?.endTotal(order) ?? 0;
   frame('Endgames', `
     ${seg('e-tc', e.tcs.map((x) => [x.tc, `${cap(x.tc)} · ${x.n}`] as [string, string]), t.tc)}
     <p class="muted small">${plural(t.n, 'game')} of ${t.played.toLocaleString()} reached an endgame: ${e.rules.pieces} or fewer pieces left on the whole board, not counting kings and pawns.</p>
     <div class="fact"><h4>The short answer</h4>
       <p class="samp">How to read the numbers: points per 100 games (a win is 1, a draw half) above or below what Stockfish’s Win% said the positions were worth when the endgame started. About 0 is what equal players on equal clocks get; −10 means 10 points lost per 100 games.</p>
       <ul class="short">${shortAnswer(t, min).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+    ${ctx.train && total ? `<h3>Drill your endgame mistakes</h3>
+    <div class="fact"><p class="stat say">${ready ? `<b>${ready}</b> of ${plural(total, 'card')} ready to train, from all time controls.` : `All ${total} cards are trained for now. They come back when they are due.`}</p>
+      <div class="buttons drill"><button id="e-drill" class="secondary"${ready ? '' : ' disabled'}>${ready ? `Drill ${plural(Math.min(ready, 10), 'card')}, worst type first` : 'No endgame cards left right now'}</button></div>
+      <p class="samp">A drill takes the place of your current set; cards left in that set come back later. Not every blunder has a card: positions where several moves were about equally good, where you were in severe time trouble, or where the game was already decided are left out.</p></div>` : ''}
     <h3>Your clock when the endgame starts</h3>
     <div class="fact"><table class="cmp"><thead><tr><th>Clock</th><th>Games</th><th>Against worth</th><th>Lost on time</th></tr></thead><tbody>${t.clock.map((c) =>
       `<tr><td>${CLOCK_GROUPS[c.id]}</td><td>${c.n}</td><td>${c.diff === undefined ? '–' : signed1(c.diff)}${c.verdict === 'few' ? '<span class="k">too few to judge</span>' : `<span class="k">${signed1(c.lo!)} to ${signed1(c.hi!)}</span>`}</td><td>${c.lot}</td></tr>`).join('')}</tbody></table>
@@ -829,6 +863,8 @@ function renderEndgames(e: EndgamesData) {
       drawMoments(boards.filter((b) => b.id.startsWith(`eg-${d.dataset.type}-`)));
     }
   }));
+  body.querySelector('#e-drill')?.addEventListener('click', () => ctx.train!.endStart(order));
+  body.querySelectorAll<HTMLButtonElement>('[data-drill]').forEach((b) => b.addEventListener('click', () => ctx.train!.endStart([b.dataset.drill!])));
   body.querySelectorAll<HTMLButtonElement>('#e-tc button').forEach((b) => b.addEventListener('click', () => {
     endTc = b.dataset.v as EndTc['tc'];
     renderEndgames(e);

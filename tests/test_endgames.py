@@ -55,3 +55,11 @@ def test_bands_and_clock_groups_cover_every_game_once():
           _e("win", 100.0, clocks=(12.5, 10)), _e("loss", 0.0, clocks=None)]
     assert [(b["id"], b["n"]) for b in _block(es)["bands"]] == [("winning", 2), ("level", 2), ("losing", 2)]
     assert [(c["id"], c["n"], c["lot"]) for c in _clock_split(es)] == [("less", 1, 1), ("same", 3, 0), ("more", 1, 0)]
+
+
+def test_a_card_gets_the_type_of_the_endgame_its_latest_mistake_was_in(monkeypatch):
+    import coach.endgames as E
+    monkeypatch.setattr(E, "stretches", lambda moves: [("rook", 60, 70), ("pawn", 71, 90)])
+    card = lambda i, g, ply: {"card_id": i, "occurrences": [{"game_id": g, "ply": ply}, {"game_id": "other", "ply": 65}]}  # noqa: E731
+    cards = [card("a", "g1", 60), card("b", "g1", 71), card("c", "g1", 59), card("d", "g2", 65)]
+    assert E.card_types(cards, [{"id": "g1", "moves": "e2e4"}]) == {"a": "rook", "b": "pawn"}

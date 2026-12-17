@@ -69,6 +69,22 @@ def stretches(moves: list[str]) -> list[tuple[str, int, int]]:
     return [(k, a, z) for k, a, z in runs if k and z - a >= MIN_PLIES]
 
 
+def card_types(cards: list[dict], games) -> dict[str, str]:
+    """card_id -> endgame type, for cards whose latest occurrence was inside an endgame (the drill)."""
+    at: dict[str, list[dict]] = {}
+    for c in cards:
+        at.setdefault(c["occurrences"][0]["game_id"], []).append(c)
+    out = {}
+    for g in games:
+        if g["id"] in at:
+            runs = stretches(g["moves"].split())
+            for c in at[g["id"]]:
+                t = next((t for t, a, z in runs if a <= c["occurrences"][0]["ply"] <= z), None)
+                if t:
+                    out[c["card_id"]] = t
+    return out
+
+
 def _clocks(g: dict, i: int) -> tuple[float, float] | None:
     """(mine, theirs) in seconds at the position before ply i."""
     c = g.get("clocks") or []

@@ -120,7 +120,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
       - run: uv sync --frozen
       - run: uv run python -m coach build
-      - name: Write the AI read of the day (skipped without the key; never fails the run)
+      - name: Write the AI reads, Today and Insights (skipped without the key; never fails the run)
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
@@ -129,7 +129,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/reads 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -q -m "read: the day's AI read"
+            git commit -q -m "read: AI reads"
             git pull --rebase -q && git push -q
           fi
       - name: Start another run if games are still waiting

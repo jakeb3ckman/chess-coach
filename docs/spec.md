@@ -388,6 +388,14 @@ Sets of at most 10 cards with reviews first (6.1); the Progress screen (6.3). No
 - **Limits:** the clock table shows that less time and worse results go together, not the cause. With several types tested at once, one can look clear by chance.
 - **Arrow colours:** on every board, orange is the move played, white is Stockfish's move, blue is Stockfish's reply, purple is another try on a card. Each has a dark edge; shorter arrows are drawn on top (`app/src/arrows.ts`). Chosen for contrast at small sizes; no meaning rests on red against green arrows.
 
+### Additions (2026-12-16, version 2.14.0): endgame drill, sets from the newest games, AI read on Insights
+
+- **Endgame drill:** the Endgames screen starts a set of up to 10 cards from endgame mistakes, over all types (worst type first, in the order of the screen) or for one type. A card belongs to an endgame type when its latest occurrence was inside a stretch of that type (`end` in `cards.json`, from `coach/endgames.py`). Only existing cards are used; the card rules are unchanged. It offers untrained cards, due cards, and cards missed again in a game since they were last trained. Within a type: reviews first, then newest game first. The set is an ordinary `set` event, so the schedule and sync work as before.
+- **New cards → Most recent games:** the whole set comes from the newest games, going back game by game until 10 cards are found. Reviews from older games wait. Like the other choices it lasts one study day, and new leak cards keep their daily cap.
+- **AI read on Insights** (`coach/insight_read.py`, part of `coach read`): the same model, format and label as the Today read. It is given the shown insights as text and tables, and the titles only of those without a clear pattern. Each point names its insight; every number in a point must appear in that insight, and the numbers in one clause of the summary must all come from one insight. No moves or squares may be named. One retry, then nothing new is published.
+- **When it is written:** at most once every 20 hours, and only when the numbers changed. In between, the stored read stays up with its date and game count. It is taken down when a different set of insights is shown, or after 14 days. Stored in `data/reads/insights.json` with the facts it was written from; checked again on every build.
+- **Limit:** the check proves where the numbers come from. It cannot prove that a sentence says the right thing about them.
+
 ## 9. Risks and unknowns
 
 - **Runner speed is assumed.** The time table could be off by 2×. Phase 1 measures it.

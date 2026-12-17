@@ -558,3 +558,11 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **Tested.** Pipeline suite 108 passed (12 new), app suite 62 passed (4 new). All other parts of insights.json are unchanged by the new code. Browser at 393×852 on real data: Endgames in all four time controls, Today, and a training card with hint, wrong try and solution; no sideways scrolling.
 - **Not tested.** On the iPhone.
 
+
+### 2.14.0: endgame drill, sets from the newest games, AI read on Insights (2026-12-16)
+
+- **What changed.** Endgames has drill buttons (all types, or one type). The New cards list has "Most recent games", which fills the whole set from the newest games. Insights has a coach's read at the top, and each of its points links to the insight it comes from.
+- **Endgame cards.** 114 of 2,799 cards come from endgame mistakes: rooks with bishops or knights 48, queens with other pieces 32, rooks 16, bishops and knights 8, queens 6, king and pawns 4. Most other endgame blunders have no card because several moves were about equally good.
+- **Also fixed.** The Endgames screen reopens by itself after new numbers load, as the other screens already did.
+- **Tested.** Pipeline suite 114 passed (6 new), app suite 64 passed (2 new). Browser at 393×852 on real data: both kinds of drill, the newest-games set, and the Insights screen with a stand-in read; no sideways scrolling, no console errors.
+- **Not tested.** On the iPhone.
