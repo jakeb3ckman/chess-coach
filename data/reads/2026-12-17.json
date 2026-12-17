@@ -1,0 +1,17 @@
+{
+ "hash": "7697afc7183aa5f6",
+ "date": "2026-12-17",
+ "model": "claude-opus-5-5",
+ "at": 1797514516,
+ "summary": "You played 3 bullet games and won 1, lost 2, going from 408 to 401. Your blunder rate was 19.3 per 100 moves, close to 18.1 in the 28 days before. You reached a winning game twice and converted 1 of them. Game 2 and game 3 were both winning before big blunders: in game 2 your queen was lost around moves 17 and 18, and in game 3 you lost pieces late with little time left.",
+ "stands_out": [
+  "Blunders 1 and 2 are from the same game, game 2. On move 17 you took the knight on e6 with your queen and their rook took it back, giving a queen for a knight. Stockfish took with the pawn (fxe6) instead.",
+  "In blunders 1 and 3, the piece that was lost was already attacked before your move: your queen on e6 and your knight on b5. Both games went from winning to losing.",
+  "Your blunders rose later in the game: 13.8 per 100 moves in moves 1-10, 22.7 in moves 11-20, and 40.0 in moves 21-30. Blunders 3 and 5 in game 3 came with 3.3 and 7.6 seconds left."
+ ],
+ "try_next": [
+  "Before you recapture with your queen, check if the square is protected. If it is, recapture with a pawn or a smaller piece, as Stockfish did with fxe6 in blunder 2.",
+  "Before each move, ask which of your pieces is under attack right now. In blunders 1 and 3 the lost piece was already attacked before you moved.",
+  "When you are winning and your clock is low, as in game 3, make simple safe moves and keep your pieces protected rather than moving them forward."
+ ]
+}
