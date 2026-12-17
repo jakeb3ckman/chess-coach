@@ -1,17 +1,17 @@
 {
- "hash": "fb424fd29588b81f",
+ "hash": "57f8f8b31692f78c",
  "date": "2026-12-16",
  "model": "claude-opus-5-5",
- "at": 1797467377,
- "summary": "In bullet you played 42 games, won 18 and lost 24, and your rating went from 428 to 383. You blundered less than before, 15.7 per 100 moves against 18.4. What decided the day was winning games: you reached 28 and won only 12. 10 of them were lost on time, 36% against 21% before. All 8 of your biggest blunders threw away a win. Your one blitz game was a loss.",
+ "at": 1797475454,
+ "summary": "You played 47 bullet games, won 22 and lost 25, and your rating went from 428 to 408, with a low of 366. You had 33 winning games but turned only 16 of them into wins, 48% against 56% in the 28 days before. Losing on time cost you 10 of those winning games. You blundered a bit less often than before, 16.0 per 100 moves against 18.4, but all eight of your biggest blunders threw away a win. You also lost your one blitz game.",
  "stands_out": [
-  "In blunders 3, 5, 6 and 8 the piece you lost was already attacked before your move. You moved something else, and it was taken.",
-  "In blunder 1 you could have taken the pawn on g2, which nothing defended. In blunder 3 you could have taken the queen on d2, which nothing defended.",
-  "Blunders 1, 4 and 7 came with under 4 seconds on your clock. Your blunder rate was highest with 20-50% of your clock left, at 32.3 per 100 moves, and in moves 21-30, at 26.0."
+  "Your queen was lost in blunders 2, 3, 6, 7 and 8. In blunders 6 and 7 your queen was already attacked before your move, and you played something else.",
+  "In blunders 1, 3, 4 and 7 there was a capture you missed. In blunders 1 and 4 Stockfish's capture took something that nothing defended: the pawn on g2 and the queen on d2.",
+  "Your blunder rate was 40.0 per 100 moves with under 10% of your clock left, against 11.5 with over half left. Blunders 1, 5 and 8 came with under 4 seconds left."
  ],
  "try_next": [
-  "Before each move, ask if one of your pieces is already attacked. If it is, deal with it first.",
-  "Before you move, check if any of their pieces can be taken for free. Look first at anything that checks or captures.",
-  "When you are winning, play faster and simpler, so you do not lose on time. 10 winning games ended that way today."
+  "Before each move, ask if your queen is attacked right now. Blunders 6 and 7 came from missing that, with over 40 seconds still on your clock.",
+  "Before you move, look at every capture you can make. In blunders 1, 3, 4 and 7 a winning capture was there.",
+  "When you are winning, keep an eye on the clock. You lost 10 winning games on time today, which was 30% of them, against 21% before."
  ]
 }
