@@ -1,17 +1,17 @@
 {
- "hash": "7697afc7183aa5f6",
+ "hash": "a31ee1faac9d951f",
  "date": "2026-12-17",
  "model": "claude-opus-5-5",
- "at": 1797514516,
- "summary": "You played 3 bullet games and won 1, lost 2, going from 408 to 401. Your blunder rate was 19.3 per 100 moves, close to 18.1 in the 28 days before. You reached a winning game twice and converted 1 of them. Game 2 and game 3 were both winning before big blunders: in game 2 your queen was lost around moves 17 and 18, and in game 3 you lost pieces late with little time left.",
+ "at": 1797518493,
+ "summary": "You played 12 bullet games and won 9, lost 3, moving from 408 to 457, which was also your high for the day. You turned 6 of 8 winning games into wins, 75 percent against 55 percent in the 28 days before. Your blunder rate was 16.1 per 100 moves, against 18.1 before. The biggest blunders still threw away won positions, often by leaving a piece that was already under attack.",
  "stands_out": [
-  "Blunders 1 and 2 are from the same game, game 2. On move 17 you took the knight on e6 with your queen and their rook took it back, giving a queen for a knight. Stockfish took with the pawn (fxe6) instead.",
-  "In blunders 1 and 3, the piece that was lost was already attacked before your move: your queen on e6 and your knight on b5. Both games went from winning to losing.",
-  "Your blunders rose later in the game: 13.8 per 100 moves in moves 1-10, 22.7 in moves 11-20, and 40.0 in moves 21-30. Blunders 3 and 5 in game 3 came with 3.3 and 7.6 seconds left."
+  "In blunders 1, 2, 3 and 5, the piece you lost was already attacked before your move: your queen on e6, your knight on c5 twice, and your knight on b5.",
+  "Some chances to take something for free went missed twice in a row. In blunders 2 and 3, Nxe4+ took a knight that nothing defended. In blunders 6 and 7, Nxc2+ took a pawn that nothing defended.",
+  "In game 1, blunder 4 (Qxe6) gave your queen for a knight, where fxe6 took with the pawn. On the next move, blunder 1 lost the queen on e6. Your blunder rate was highest in moves 21-30, at 40.0 per 100 moves."
  ],
  "try_next": [
-  "Before you recapture with your queen, check if the square is protected. If it is, recapture with a pawn or a smaller piece, as Stockfish did with fxe6 in blunder 2.",
-  "Before each move, ask which of your pieces is under attack right now. In blunders 1 and 3 the lost piece was already attacked before you moved.",
-  "When you are winning and your clock is low, as in game 3, make simple safe moves and keep your pieces protected rather than moving them forward."
+  "Before each move, ask one question: is any of my pieces attacked right now? In blunders 1, 2, 3 and 5, the answer was yes.",
+  "When you capture, check what can take back. If you can capture with a pawn instead of your queen, as with fxe6 in blunder 4, look at that first.",
+  "Look at the checks you can give that also capture, like Nxe4+ and Nxc2+. Each was there for two moves in a row and went unplayed."
  ]
 }
