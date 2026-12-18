@@ -1,0 +1,17 @@
+{
+ "hash": "14d12ad10b55caab",
+ "date": "2026-12-18",
+ "model": "claude-opus-5-5",
+ "at": 1797602855,
+ "summary": "You played 17 bullet games and won 11, lost 6, ending at your high of 461 after starting at 425. What decided the day was converting good positions: you won 10 of your 12 winning games, 83 percent against 55 percent before, and lost none of them on time. Your blunder rate was 16.1 per 100 moves, against 18.1 before.",
+ "stands_out": [
+  "In blunders 3, 7 and 8 your queen was already attacked before your move, and you played something else. Each time their piece took your queen.",
+  "Moves 11 to 20 were the roughest stretch, with 34.1 blunders per 100 moves. Five of the eight biggest blunders came in that range.",
+  "Most big blunders came from winning positions. Blunder 1 at move 20 allowed mate in one, Qxd6#. In blunder 2, from the same game as blunder 7, their bishop took your rook on e2."
+ ],
+ "try_next": [
+  "Before each move, ask one question: is my queen attacked right now? That alone would have flagged blunders 3, 7 and 8.",
+  "Take a little more care between moves 11 and 20, where your blunder rate was highest today.",
+  "When you are ahead, check which squares their queen can reach before you move your king. In blunder 1, Ke7 allowed Qxd6#."
+ ]
+}
