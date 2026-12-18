@@ -396,6 +396,15 @@ Sets of at most 10 cards with reviews first (6.1); the Progress screen (6.3). No
 - **When it is written:** at most once every 20 hours, and only when the numbers changed. In between, the stored read stays up with its date and game count. It is taken down when a different set of insights is shown, or after 14 days. Stored in `data/reads/insights.json` with the facts it was written from; checked again on every build.
 - **Limit:** the check proves where the numbers come from. It cannot prove that a sentence says the right thing about them.
 
+### Additions (2026-12-18, version 2.15.0): Patterns screen, more drills, key points first
+
+- **Patterns screen** (`coach/patterns.py`, key `patterns` in `insights.json`): every deep-checked blunder is put through the fixed rules of `coach/explain.py`. Seven patterns: left an attacked piece, missed a free piece, moved a piece where it was taken, took a defended piece, allowed a forced mate, missed a forced mate, allowed a check that won a piece. Per time control: the count, its share, the rate per 100 games in the last 28 days and before (side by side, not tested), a fixed tip, and up to 2 boards (the costliest of the last 20, one per game). One blunder can fit several patterns; about half fit none. No engine run and no AI text.
+- **Drills:** one rule for all (`chooseDrillCards` in `app/src/session.ts`): cards that are untrained, due, or wrong again in a game since; reviews before new cards, then newest game first; at most 10; an ordinary `set` event. Selections: endgame types (2.14.0), blunder patterns (a card carries the patterns of its latest occurrence as `pat`; most frequent pattern first), and openings (one opening or every opening of a colour: leak cards first, then cards from mistakes in the first 15 moves). New leak cards keep their daily cap.
+- **Key points first:** Today, Progress and Openings open with a short block of key points and what to do, and the rest sits in sections that open on a tap. No number or rule changed; nothing was removed. Open sections are remembered until the app is closed. Boards are drawn when their section is first opened.
+  - *Today:* result, rating, two numbers, the read's summary; then "Do next" (the read's points, or the fixed tips) with the drill button.
+  - *Progress:* what is clearly better and clearly worse since the start (before → since), ratings, and trained positions in one line.
+  - *Openings:* most played, highest and lowest score (openings with 30+ games; not rating-adjusted, not tested), the number of repeated errors, the three errors that cost the most in total, and a drill button.
+
 ## 9. Risks and unknowns
 
 - **Runner speed is assumed.** The time table could be off by 2×. Phase 1 measures it.

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chooseEndgameCards, chooseRecentCards, occTime, recentCards } from '../src/session.ts';
+import { chooseDrillCards, chooseEndgameCards, chooseRecentCards, drillRank, occTime, recentCards } from '../src/session.ts';
 import { codeRepo, mayAutoCheck, MIN_GAP_MS, requestCheck, whenText } from '../src/gamecheck.ts';
 import { applyEvent, getScheduler, Rating, type CardState } from '../src/scheduler.ts';
 import type { AppCard, CardsFile } from '../src/types.ts';
@@ -116,4 +116,27 @@ test('most recent games: goes back as far as needed to fill the set', () => {
   const cards = Array.from({ length: 14 }, (_, i) => mk(`g${i}`, [T(1) - i * 30 * 86_400])); // one card a month, newest first
   const r = chooseRecentCards([...cards].reverse(), new Map(), now, 10, -Infinity);
   assert.deepEqual(r.ids, cards.slice(0, 10).map((c) => c.id));
+});
+
+test('pattern and opening drills: which cards belong, and in what order', () => {
+  const base = mk('x', [T(10)]);
+  const cards: AppCard[] = [
+    ...[mk('fork', [T(10)]), mk('both', [T(9)]), mk('free', [T(11)])].map((c, i) => // middlegame mistakes: in no opening drill
+      ({ ...c, pat: [['fork'], ['fork', 'free_piece'], ['free_piece']][i], game: { ...c.game, move_number: 30 } })),
+    { ...mk('leak', [T(1)], 'opening'), color: 'white', opening: 'Italian Game' },
+    { ...mk('early', [T(12)]), color: 'white', opening: 'Italian Game', game: { ...base.game, move_number: 15 } },
+    { ...mk('late', [T(12)]), color: 'white', opening: 'Italian Game', game: { ...base.game, move_number: 16 } },
+    { ...mk('black', [T(12)]), color: 'black', opening: 'Italian Game', game: { ...base.game, move_number: 5 } },
+    { ...mk('other', [T(12)]), color: 'white', opening: 'London System', game: { ...base.game, move_number: 5 } },
+  ];
+  const none = new Map<string, CardState>();
+  // A card with two patterns takes the place of its most frequent one.
+  assert.deepEqual(chooseDrillCards(cards, none, now, 10, { kind: 'pattern', ids: ['free_piece', 'fork'] }), ['free', 'both', 'fork']);
+  assert.deepEqual(chooseDrillCards(cards, none, now, 10, { kind: 'pattern', ids: ['fork'] }), ['fork', 'both']);
+  // One opening: its leak cards first, then mistakes in the first 15 moves; never the other colour.
+  assert.deepEqual(chooseDrillCards(cards, none, now, 10, { kind: 'opening', color: 'white', name: 'Italian Game' }), ['leak', 'early']);
+  assert.deepEqual(chooseDrillCards(cards, none, now, 10, { kind: 'opening', color: 'white', name: null }), ['leak', 'early', 'other']);
+  // New leak cards keep the day's cap.
+  assert.deepEqual(chooseDrillCards(cards, none, now, 10, { kind: 'opening', color: 'white', name: 'Italian Game' }, new Set(), 0), ['early']);
+  assert.equal(drillRank(cards[5], { kind: 'opening', color: 'white', name: 'Italian Game' }), null);
 });

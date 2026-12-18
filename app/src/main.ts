@@ -10,13 +10,14 @@ import {
 } from './db.ts';
 import { dayKey, returnText } from './day.ts';
 import {
-  chooseEndgameCards, chooseRecentCards, chooseSetCards, counts, deriveSet, extraSetForecast, isComplete, isSetEvent, SET_SIZE,
+  chooseDrillCards, chooseRecentCards, chooseSetCards, drillRank, counts, deriveSet, extraSetForecast, isComplete, isSetEvent, SET_SIZE,
   newStartedTodayIn, nextStatus, type DaySet,
 } from './session.ts';
 import { DEFAULT_RULES, judge, rightMoves } from './leak.ts';
 import { filterOk, filterOptions, type FilterOption, type NewFilter } from './filter.ts';
 import { cleanSolves, secs } from './times.ts';
 import { END_TYPES } from './endgames.ts';
+import { patternLabel } from './patterns.ts';
 import { openPage, closePage, openPageName, type PageCtx } from './pages.ts';
 import { codeRepo, DEFAULT_API as CHECK_API, EXPECT_MS, mayAutoCheck, requestCheck, whenText, type CheckConfig } from './gamecheck.ts';
 import * as board from './board.ts';
@@ -483,6 +484,7 @@ function openMenu() {
       <button data-go="today" class="secondary">Today</button>
       <button data-go="progress" class="secondary">Progress</button>
       <button data-go="openings" class="secondary">Openings</button>
+      <button data-go="patterns" class="secondary">Patterns</button>
       <button data-go="endgames" class="secondary">Endgames</button>
       <button data-go="insights" class="secondary">Insights</button>
       <button data-go="settings" class="secondary">Settings</button>
@@ -491,7 +493,7 @@ function openMenu() {
     dlg.close();
     const go = b.dataset.go;
     if (go === 'train') showTrain();
-    else if (go === 'openings' || go === 'insights' || go === 'progress' || go === 'today' || go === 'endgames') openPage(go, pageCtx());
+    else if (go === 'openings' || go === 'insights' || go === 'progress' || go === 'today' || go === 'endgames' || go === 'patterns') openPage(go, pageCtx());
     else if (go === 'settings') openSettings();
     else if (go === 'recent') openRecent();
   }));
@@ -607,9 +609,9 @@ function pageCtx(): PageCtx {
     train: {
       count: (since) => chooseRecentCards(app.cards, app.states, new Date(), Infinity, since, cardsInTodaysSets(), openingAllowed(app.today)).ids.length,
       start: (since) => void startRecent(since),
-      endCount: (types) => chooseEndgameCards(app.cards, app.states, new Date(), Infinity, types, cardsInTodaysSets()).length,
-      endTotal: (types) => app.cards.filter((c) => c.end && types.includes(c.end)).length,
-      endStart: (types) => void startChosen(() => chooseEndgameCards(app.cards, app.states, new Date(), SET_SIZE, types, cardsInTodaysSets())),
+      drillCount: (sel) => chooseDrillCards(app.cards, app.states, new Date(), Infinity, sel, cardsInTodaysSets(), openingAllowed(app.today)).length,
+      drillTotal: (sel) => app.cards.filter((c) => drillRank(c, sel) !== null).length,
+      drillStart: (sel) => void startChosen(() => chooseDrillCards(app.cards, app.states, new Date(), SET_SIZE, sel, cardsInTodaysSets(), openingAllowed(app.today))),
     },
     fresh: {
       line: () => checkLine(new Date(), 'numbers'),
@@ -760,7 +762,7 @@ function setupGameCheck() {
   onOpen();
   void getMeta<number>(app.db, 'gamecheck_last').then((last) => { if (last && Date.now() - last < EXPECT_MS) watchForData(); });
   const page = sessionStorage.getItem('reopen_page');
-  if (page === 'openings' || page === 'insights' || page === 'progress' || page === 'today' || page === 'endgames') {
+  if (page === 'openings' || page === 'insights' || page === 'progress' || page === 'today' || page === 'endgames' || page === 'patterns') {
     sessionStorage.removeItem('reopen_page');
     openPage(page, pageCtx());
   }
@@ -1071,6 +1073,7 @@ async function showAnswer() {
   if (sh.clean) void showTime(sh, sh.clean);
 
   const tags = [card.color === 'white' ? 'White' : 'Black', ...card.tags];
+  for (const p of card.pat ?? []) tags.push(patternLabel(p).toLowerCase());
   if (card.end && END_TYPES[card.end]) tags.push(`endgame: ${END_TYPES[card.end].name.toLowerCase()}`);
   if (st && st.habit > 0) tags.push(`habit ×${st.habit}`);
   const analysis = `https://lichess.org/analysis/standard/${card.fen.replace(/ /g, '_')}?color=${card.color}`;

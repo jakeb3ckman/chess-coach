@@ -243,6 +243,8 @@ def build_all(store: Store, settings: dict, app_out=None) -> dict:
     insights["day"] = build_day(loaded, mistakes, settings)  # the Today screen
     from .endgames import build_endgames
     insights["endgames"] = build_endgames(((g, store.load_analysis(g)) for g in analyzed), mistakes)  # the Endgames screen
+    from .patterns import build_patterns, card_patterns
+    insights["patterns"] = build_patterns(analyzed, mistakes)  # the Patterns screen
     from .read import stored_read
     read = stored_read(store.data, insights["day"])  # AI-written, shown only with the facts it was written from
     if read:
@@ -264,12 +266,15 @@ def build_all(store: Store, settings: dict, app_out=None) -> dict:
         seen = cards_seen(cards, store.iter_games(), settings)
         from .endgames import card_types
         end = card_types(cards, analyzed)  # the endgame drill
+        pats = card_patterns(cards, mistakes)  # the pattern drills
         for c, ac in zip(cards, app["cards"]):
             ac["opening"] = group_of.get(c["occurrences"][0]["game_id"])
             if c["card_id"] in seen:
                 ac["seen"] = seen[c["card_id"]]
             if c["card_id"] in end:
                 ac["end"] = end[c["card_id"]]
+            if c["card_id"] in pats:
+                ac["pat"] = pats[c["card_id"]]
         app["cards"] = leak_cards + app["cards"]  # leak cards first; the app takes at most 3 new ones a day
         # For the recent-games sets: the end of the latest analyzed game, and the latest session.
         app["games_to"] = max((epoch(g["ended_at"]) for g in analyzed), default=None)

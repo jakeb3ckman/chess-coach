@@ -214,20 +214,52 @@ export function chooseRecentCards(
   return { ids, fresh, reviews: ids.length - fresh, waiting: usable - ids.length };
 }
 
-/**
- * The endgame drill (2.14.0): cards from endgame mistakes that are untrained, due,
- * or wrong again in a game since. Types in the order given (worst first); within a
- * type, reviews before new cards, then newest game first.
- */
-export function chooseEndgameCards(
-  cards: AppCard[], states: Map<string, CardState>, now: Date, size: number, types: string[], exclude: Set<string> = new Set(),
-): string[] {
-  const typeOf = new Map(cards.filter((c) => c.end && types.includes(c.end)).map((c) => [c.id, types.indexOf(c.end!)]));
-  const all = recentCards(cards.filter((c) => typeOf.has(c.id)), states, now, 0, exclude);
-  const isNew = (k: RecentKind) => Number(k === 'fresh');
-  return all.sort((a, b) => typeOf.get(a.id)! - typeOf.get(b.id)! || isNew(a.kind) - isNew(b.kind) || b.t - a.t)
-    .slice(0, size).map((c) => c.id);
+/** What a drill trains: endgame types, blunder patterns, or one opening (2.15.0). */
+export type DrillSel =
+  | { kind: 'end'; types: string[] } // in this order (worst first)
+  | { kind: 'pattern'; ids: string[] } // in this order (most frequent first)
+  | { kind: 'opening'; color: 'white' | 'black'; name: string | null }; // null: every opening of that colour
+export const OPENING_DRILL_MOVES = 15; // an opening drill takes mistakes from the first 15 moves, and leak cards
+
+/** Where a card stands in a drill (lower comes first), or null when it is not part of it. */
+export function drillRank(c: AppCard, sel: DrillSel): number | null {
+  if (sel.kind === 'end') return c.end && sel.types.includes(c.end) ? sel.types.indexOf(c.end) : null;
+  if (sel.kind === 'pattern') {
+    const r = (c.pat ?? []).map((p) => sel.ids.indexOf(p)).filter((x) => x >= 0);
+    return r.length ? Math.min(...r) : null;
+  }
+  if (c.color !== sel.color || (sel.name !== null && c.opening !== sel.name)) return null;
+  return c.deck === 'opening' ? 0 : c.game.move_number <= OPENING_DRILL_MOVES ? 1 : null;
 }
+
+/**
+ * A drill: cards of the selection that are untrained, due, or wrong again in a game
+ * since. Lower rank first; within a rank, reviews before new cards, then newest
+ * game first. New leak cards keep the day's cap (`openingLimit`).
+ */
+export function chooseDrillCards(
+  cards: AppCard[], states: Map<string, CardState>, now: Date, size: number, sel: DrillSel, exclude: Set<string> = new Set(),
+  openingLimit = Infinity,
+): string[] {
+  const rank = new Map<string, number>();
+  for (const c of cards) { const r = drillRank(c, sel); if (r !== null) rank.set(c.id, r); }
+  const all = recentCards(cards.filter((c) => rank.has(c.id)), states, now, -Infinity, exclude);
+  const isNew = (k: RecentKind) => Number(k === 'fresh');
+  all.sort((a, b) => rank.get(a.id)! - rank.get(b.id)! || isNew(a.kind) - isNew(b.kind) || b.t - a.t);
+  const out: string[] = [];
+  let opening = 0;
+  for (const c of all) {
+    if (out.length >= size) break;
+    if (c.kind === 'fresh' && c.deck === 'opening' && ++opening > openingLimit) continue;
+    out.push(c.id);
+  }
+  return out;
+}
+
+/** The endgame drill (2.14.0): a drill over endgame types. */
+export const chooseEndgameCards = (
+  cards: AppCard[], states: Map<string, CardState>, now: Date, size: number, types: string[], exclude: Set<string> = new Set(),
+): string[] => chooseDrillCards(cards, states, now, size, { kind: 'end', types }, exclude);
 
 /** New cards already started today (their first event was today). */
 export function newStartedToday(states: Map<string, CardState>, day: string): number {

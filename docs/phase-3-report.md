@@ -566,3 +566,10 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **Also fixed.** The Endgames screen reopens by itself after new numbers load, as the other screens already did.
 - **Tested.** Pipeline suite 114 passed (6 new), app suite 64 passed (2 new). Browser at 393×852 on real data: both kinds of drill, the newest-games set, and the Insights screen with a stand-in read; no sideways scrolling, no console errors.
 - **Not tested.** On the iPhone.
+
+### 2.15.0: Patterns screen, pattern and opening drills, key points first (2026-12-18)
+
+- **What changed.** New screen under Menu, Patterns, with a drill for all patterns and one per pattern. Openings has a drill per colour and per opening. Today, Progress and Openings now start with key points; everything else is in sections that open on a tap.
+- **First numbers (3,659 games, 12,137 deep-checked blunders).** Left an attacked piece 2,253; missed a free piece 1,874; moved a piece where it was taken 1,535 (511 with the queen); took a defended piece 430; allowed a forced mate 344; missed a forced mate 265; allowed a check that won a piece 203. 6,366 fit none. 1,463 of 2,909 cards carry at least one pattern.
+- **Tested.** Pipeline suite 116 passed (2 new), app suite 67 passed (3 new). Browser at 393×852 on real data: Today, Progress, Openings and Patterns with every section closed and open (24 boards drawn on Today), the pattern drills (all, and one pattern), the opening drills (one colour, and one opening); no sideways scrolling, no console errors.
+- **Not tested.** On the iPhone.

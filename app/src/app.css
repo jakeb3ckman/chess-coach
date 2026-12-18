@@ -287,3 +287,18 @@ td.v-unclear, td.v-few { color: var(--muted); }
 /* 2.13.0: arrows at nearly full strength (chessground's default is .6), for contrast. */
 .cg-wrap .cg-shapes { opacity: .92; }
 .fact ul.short { margin: 4px 0 0; padding-left: 18px; } .fact ul.short li { margin: 6px 0; }
+
+/* 2.15.0: key points first, the rest in sections that open on a tap */
+.fact.key { border: 1px solid #8fb3e0; }
+.fact .samp.first { margin-top: 0; }
+.fact ol.next { margin: 4px 0 0; padding-left: 22px; } .fact ol.next li { margin: 8px 0; }
+.fact ol.next .k { font-size: 13px; }
+details.sec { background: var(--panel); border-radius: 10px; margin-bottom: 8px; }
+details.sec > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 12px; cursor: pointer; list-style: none; font-weight: 600; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary .st::before { content: '▸'; display: inline-block; width: 18px; color: #8fb3e0; }
+details.sec[open] > summary .st::before { content: '▾'; }
+details.sec > summary .sh { flex: none; color: var(--muted); font-weight: 400; font-size: 13px; }
+details.sec > .sb { padding: 0 8px 8px; }
+details.sec > .sb > .fact, details.sec > .sb .item { background: var(--bg); }
+details.sec > .sb > .fact:last-child { margin-bottom: 0; }

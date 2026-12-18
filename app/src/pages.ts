@@ -12,7 +12,7 @@ import {
   type Block, type EndgamesData, type EndTc, type EndType, type Verdict,
 } from './endgames.ts';
 import {
-  CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, blunderRefs, momentTitle, patternName, readMoments, rate, rateText, ratingText, tagNames, tipWhy, workOn,
+  CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, blunderRefs, momentTitle, patternName, readMoments, rate, rateText, ratingText, SITE_NAMES, tagNames, tipWhy, workOn,
   type DayData, type DayRow, type DayTc, type Moment, type XN,
 } from './today.ts';
 import {
@@ -20,6 +20,8 @@ import {
   type Cmp, type ProgressData, type Reach, type TcProgress,
 } from './progress.ts';
 import type { AppCard } from './types.ts';
+import type { DrillSel } from './session.ts';
+import { frequent, lately, PATTERNS, patternLabel, type PatternsData, type PatternTc } from './patterns.ts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -59,7 +61,7 @@ interface RatingRow {
   site: 'chesscom' | 'lichess'; tc: 'bullet' | 'blitz' | 'rapid'; start: number | null; now: number; now_date: string;
   games: number; w: number; d: number; l: number; enough: boolean; opp_avg?: number; perf?: number; lo?: number; hi?: number;
 }
-interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData; day?: DayData | null; endgames?: EndgamesData; read?: InsightRead }
+interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData; day?: DayData | null; endgames?: EndgamesData; read?: InsightRead; patterns?: PatternsData | null }
 /** The AI-written read of the insights (coach/insight_read.py). Each point names the insight it comes from. */
 interface InsightRead { summary: string; stands_out: ReadPoint[]; try_next: ReadPoint[]; at: number; games: number }
 interface ReadPoint { insight: string; text: string }
@@ -76,12 +78,12 @@ export interface PageCtx {
   /** Today (2.8.0): a set from the cards of games that ended at or after `since`. */
   train?: {
     count: (since: number) => number; start: (since: number) => void;
-    /** Endgames (2.14.0): a set from endgame mistakes of these types, in this order. */
-    endCount: (types: string[]) => number; endTotal: (types: string[]) => number; endStart: (types: string[]) => void;
+    /** Drills (2.14.0, 2.15.0): a set from the cards of endgame types, blunder patterns or one opening. */
+    drillCount: (sel: DrillSel) => number; drillTotal: (sel: DrillSel) => number; drillStart: (sel: DrillSel) => void;
   };
 }
 
-type PageName = 'openings' | 'insights' | 'progress' | 'today' | 'endgames';
+type PageName = 'openings' | 'insights' | 'progress' | 'today' | 'endgames' | 'patterns';
 let current: PageName | null = null;
 /** The page that is open now, if any (so it can be reopened after new numbers load). */
 export const openPageName = () => current;
@@ -112,6 +114,7 @@ export function openPage(which: PageName, c: PageCtx) {
   else if (which === 'progress') showProgress();
   else if (which === 'today') showToday();
   else if (which === 'endgames') showEndgames();
+  else if (which === 'patterns') showPatterns();
   else showInsights();
 }
 
@@ -129,6 +132,21 @@ function frame(title: string, html: string) {
   const body = $('#page-body');
   body.innerHTML = html;
   body.scrollTop = 0;
+}
+
+/** A section that opens on a tap (2.15.0). Which ones are open is remembered while the app is open. */
+const openSecs = new Set<string>();
+function sec(id: string, title: string, html: string, hint = ''): string {
+  return `<details class="sec" data-sec="${id}"${openSecs.has(id) ? ' open' : ''}><summary><span class="st">${title}</span>${hint ? `<span class="sh">${hint}</span>` : ''}</summary><div class="sb">${html}</div></details>`;
+}
+/** `draw`: what to draw the first time a section is open (a closed board has no size to draw into). */
+function wireSecs(draw: Record<string, () => void> = {}) {
+  $('#page-body').querySelectorAll<HTMLDetailsElement>('details.sec').forEach((d) => {
+    const id = d.dataset.sec!;
+    const run = () => { if (d.open && !d.dataset.drawn) { d.dataset.drawn = '1'; draw[id]?.(); } };
+    d.addEventListener('toggle', () => { if (d.open) openSecs.add(id); else openSecs.delete(id); run(); });
+    run();
+  });
 }
 
 function go(next: () => void, current: () => void) {
@@ -225,7 +243,6 @@ function progressHtml(c: Color): string {
   const active = groups.filter((g) => sinceGames(g) > 0);
   const idle = groups.filter((g) => sinceGames(g) === 0);
   return `
-    <h3>Progress by opening since ${pr.start}</h3>
     <p class="muted small">Your training start date (a setting). Games ending on or after it count as "since".
       A good move is within ${pr.right_within} Win% of Stockfish's best (position pass); "old move" is your leak move there.
       Comparisons resting on fewer than ${min} games since the start say "not enough games yet"; the counts are always shown.
@@ -269,36 +286,64 @@ function renderOpenings() {
         <div>Engine’s move <b>${esc(l.best_san)}</b><br>${recText(l.best_rec)}</div>
       </div>
     </button>`;
+  const tcRows = [...rows].sort((a, b) => b.r.n - a.r.n);
+  const BIG = 30;
+  const scored = rows.filter((x) => x.r.n >= BIG && x.r.score !== null).sort((a, b) => b.r.score! - a.r.score!);
+  // One per position: the costliest error move there.
+  const topErrors = [...errors].sort((a, b) => b.total - a.total).filter((l, i, xs) => xs.findIndex((x) => x.node === l.node) === i).slice(0, 3);
+  const side = c === 'white' ? 'White' : 'Black';
+  const allSel: DrillSel = { kind: 'opening', color: c, name: null };
+  const ready = ctx.train?.drillCount(allSel) ?? 0;
+  const perOpening = ctx.train ? o.groups[c].map((g) => ({ g, n: ctx.train!.drillCount({ kind: 'opening', color: c, name: g.name }) }))
+    .filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 15) : [];
+  const li = (label: string, x?: { g: Group; r: Rec }) => (x ? `<li>${label}: <b>${esc(x.g.name)}</b> · ${pct(x.r.score)} in ${plural(x.r.n, 'game')}</li>` : '');
   frame('Openings', `
     ${seg('o-color', [['white', 'As White'], ['black', 'As Black']], c)}
     ${seg('o-tc', [['all', 'All'], ['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid']], ui.tc, true)}
-    ${progressHtml(c)}
-    <h3>Repertoire</h3>
-    <p class="muted small">Grouped by variation (${o.rules.group_min_games}+ games), smaller lines pooled under their family. Score = (wins + ½ draws) / games.</p>
+    <div class="fact key"><h4>Key points as ${side}</h4>
+      <ul class="short">
+        ${li('Most played', tcRows[0])}
+        ${scored.length > 1 ? li('Highest score', scored[0]) + li('Lowest score', scored[scored.length - 1]) : ''}
+        <li>${errors.length ? `<b>${plural(errors.length, 'opening error')}</b> you keep repeating (a move that loses ${o.rules.leak_error_drop}+ Win%).` : 'No repeated opening errors.'}</li>
+      </ul>
+      ${scored.length > 1 ? `<p class="samp">Highest and lowest: of your openings with ${BIG}+ games here. Scores are not adjusted for opponents’ ratings and not tested against each other.</p>` : ''}
+    </div>
+    ${topErrors.length ? `<div class="fact"><h4>Fix first</h4>
+      <div class="list">${topErrors.map((l) => `<button class="item" data-node="${l.node}">
+        <div class="top"><span class="name">${esc(l.path || 'Start')}…</span><span class="num">−${l.drop.toFixed(1)} Win%</span></div>
+        <div class="sub">You play <b>${esc(l.move_san)}</b> (${l.played}×). Stockfish plays <b>${esc(l.best_san)}</b>.</div></button>`).join('')}</div>
+      <p class="samp">The positions where your opening errors cost the most in total (Win% lost × times played). Tap one to see the position.</p></div>` : ''}
+    ${ctx.train ? `<div class="buttons drill"><button id="o-drill" class="secondary"${ready ? '' : ' disabled'}>${ready ? `Drill opening mistakes as ${side}: ${plural(Math.min(ready, 10), 'card')}${ready > 10 ? ` of ${ready}` : ''}` : `No opening cards left as ${side} right now`}</button></div>` : ''}
+    ${perOpening.length ? sec('o-drills', 'Drill one opening', `<div class="list">${perOpening.map((x, i) => `<button class="item" data-odrill="${i}">
+        <div class="top"><span class="name">${esc(x.g.name)}</span><span class="num">${plural(x.n, 'card')} ›</span></div></button>`).join('')}</div>
+      <p class="muted small">Cards from your mistakes in the first 15 moves of that opening, and its repeated opening errors. A drill takes the place of your current set; cards left in that set come back later. Reviews first, then your newest games. All time controls.</p>`, `${perOpening.length} with cards`) : ''}
+    ${o.progress ? sec('o-progress', `Progress by opening since ${o.progress.start}`, progressHtml(c)) : ''}
+    ${sec('o-rep', 'Repertoire', `<p class="muted small">Grouped by variation (${o.rules.group_min_games}+ games), smaller lines pooled under their family. Score = (wins + ½ draws) / games.</p>
     <div class="list">${rows.map(({ g, r }, i) => `
       <button class="item" data-group="${i}">
         <div class="top"><span class="name">${esc(g.name)}</span><span class="num">${pct(r.score)}</span></div>
         <div class="sub">${r.n} games · ${wdl(r)}${g.trend ? ' · trend' : ''}</div>
-      </button>`).join('')}</div>
-    <h3>What opponents play against you</h3>
-    <div class="list">${replies.map((r) => `
+      </button>`).join('')}</div>`, plural(rows.length, 'opening'))}
+    ${sec('o-replies', 'What opponents play against you', `<div class="list">${replies.map((r) => `
       <button class="item" data-node="${r.to ?? r.node}">
         <div class="top"><span class="name">${esc(r.after)} <b>${esc(r.reply)}</b></span><span class="num">${pct(r.score)}</span></div>
         <div class="sub">${r.n} of ${r.of} games (${Math.round((100 * r.n) / r.of)}%) · your W–D–L ${wdl(r)}</div>
-      </button>`).join('')}</div>
-    <h3>Opening errors <span class="badge err">${o.rules.leak_error_drop}+ Win%</span></h3>
-    <p class="muted small">Positions you reached at least 3 times where a move you played twice or more loses ${o.rules.leak_error_drop} Win% or more, by Stockfish's position search. These become review cards.</p>
-    <div class="list">${errors.map(leakItem).join('') || '<p class="muted">None.</p>'}</div>
-    <h3>Repertoire choices <span class="badge rep">${o.rules.leak_min_drop}–${o.rules.leak_error_drop} Win%</span></h3>
-    <p class="muted small">Same rule, losing ${o.rules.leak_min_drop} to ${o.rules.leak_error_drop} Win%: moves Stockfish rates a little worse. No cards; your results with each move side by side.</p>
-    <div class="list">${reps.map(leakItem).join('') || '<p class="muted">None.</p>'}</div>`);
+      </button>`).join('')}</div>`)}
+    ${sec('o-errors', 'Opening errors', `<p class="muted small">Positions you reached at least 3 times where a move you played twice or more loses ${o.rules.leak_error_drop} Win% or more, by Stockfish's position search. These become review cards.</p>
+    <div class="list">${errors.map(leakItem).join('') || '<p class="muted">None.</p>'}</div>`, `${errors.length} · ${o.rules.leak_error_drop}+ Win%`)}
+    ${sec('o-choices', 'Repertoire choices', `<p class="muted small">Same rule, losing ${o.rules.leak_min_drop} to ${o.rules.leak_error_drop} Win%: moves Stockfish rates a little worse. No cards; your results with each move side by side.</p>
+    <div class="list">${reps.map(leakItem).join('') || '<p class="muted">None.</p>'}</div>`, `${reps.length} · ${o.rules.leak_min_drop}–${o.rules.leak_error_drop} Win%`)}`);
   const body = $('#page-body');
+  wireSecs();
   body.querySelectorAll<HTMLButtonElement>('#o-color button').forEach((b) => b.addEventListener('click', () => { ui.color = b.dataset.v as Color; renderOpenings(); }));
   body.querySelectorAll<HTMLButtonElement>('#o-tc button').forEach((b) => b.addEventListener('click', () => { ui.tc = b.dataset.v as TC; renderOpenings(); }));
   body.querySelectorAll<HTMLButtonElement>('[data-group]').forEach((b) => b.addEventListener('click', () =>
     go(() => showGroup(rows[Number(b.dataset.group)].g), renderOpenings)));
   body.querySelectorAll<HTMLButtonElement>('[data-node]').forEach((b) => b.addEventListener('click', () =>
     go(() => showNode(b.dataset.node!), renderOpenings)));
+  body.querySelector('#o-drill')?.addEventListener('click', () => ctx.train!.drillStart(allSel));
+  body.querySelectorAll<HTMLButtonElement>('[data-odrill]').forEach((b) => b.addEventListener('click', () =>
+    ctx.train!.drillStart({ kind: 'opening', color: c, name: perOpening[Number(b.dataset.odrill)].g.name })));
 }
 
 function trendSvg(t: Trend[]): string {
@@ -588,43 +633,61 @@ function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGam
       </div>`;
   const monthRow = (m: TcProgress['months'][number]) => `<tr><td>${m.month}</td><td>${m.games}</td>
     <td>${m.enough ? fmt(m.blunders) : 'too few'}</td><td>${m.enough ? fmt(m.lost, 2) : ''}</td><td>${m.enough && m.vs_rating !== null ? (m.vs_rating > 0 ? '+' : m.vs_rating < 0 ? '−' : '') + Math.abs(m.vs_rating).toFixed(1) : ''}</td></tr>`;
-  frame('Progress', `
-    <p class="muted small">Games up to <b>${p.updated ?? '–'}</b> · ${plural(p.games_7d, 'game')} in the last 7 days · ${plural(p.games_since, 'game')} since you started training on ${p.start} · ${plural(p.games, 'game')} in all.
-      Rebuilt from your new games and Stockfish’s stored analysis.</p>
-    ${freshBoxHtml()}
-    <h3>Ratings</h3>
-    ${ratingsHtml() || '<p class="muted small">No rated games yet.</p>'}
-    <h3>Your play, before and since ${p.start}</h3>
-    ${p.tcs.length > 1 ? seg('p-tc', p.tcs.map((x) => [x.tc, `${cap(x.tc)} · ${x.since_games}`] as [string, string]), t.tc) : ''}
-    <p class="muted small">${cap(t.tc)}: ${plural(t.before_games, 'game')} before, ${plural(t.since_games, 'game')} since.
-      ${t.enough ? '' : `<b>Comparisons start at ${p.min.games} games since the start</b> (${Math.max(0, p.min.games - t.since_games)} to go); until then the counts are shown as they are.`}
-      “Better” or “worse” is said only when the 95% interval of the change leaves out zero (whole games resampled); with this many lines, about 1 in 20 does so by chance.</p>
-    ${t.enough ? `<p class="tally">${(['better', 'worse', 'unclear', 'few'] as const).map((v) => [v, all.filter((c) => c.verdict === v).length] as const)
-      .filter(([, n]) => n).map(([v, n]) => `<span class="badge v-${v}">${n} ${VERDICT[v].toLowerCase()}</span>`).join(' ')}</p>` : ''}
-    <p class="legend"><span><span class="arw v-better">↓</span><span class="arw v-better">↑</span> clearly better</span>
+  const valOf = (c: Cmp, v: number | null) => {
+    if (!MEASURES[c.id]) return fmt(v);
+    const nd = c.id === 'lost' ? 2 : 1;
+    return (c.id === 'vs_rating' && v !== null ? signed(v, nd) : fmt(v, nd)) + (c.id === 'converted' || c.id === 'lost_on_time' ? '%' : '');
+  };
+  const nameOf = (c: Cmp) => MEASURES[c.id]?.title ?? (t.stages.includes(c) ? `Blunders per 100 moves, moves ${c.id.replace('-', '–')}` : `${esc(TYPE_NAMES[c.id] ?? c.id)}, per 100 games`);
+  const keyList = (v: 'better' | 'worse') => {
+    const xs = all.filter((c) => c.verdict === v);
+    return xs.length ? `<p class="tt"><span class="badge v-${v}">${xs.length} clearly ${v}</span></p>
+      <ul class="short">${xs.map((c) => `<li>${arrowHtml(c)} ${nameOf(c)}: ${valOf(c, c.before.v)} → <b>${valOf(c, c.since.v)}</b></li>`).join('')}</ul>` : '';
+  };
+  const nOf = (v: Cmp['verdict']) => all.filter((c) => c.verdict === v).length;
+  const rt = openings?.progress?.ratings;
+  const legend = `<p class="legend"><span><span class="arw v-better">↓</span><span class="arw v-better">↑</span> clearly better</span>
       <span><span class="arw v-worse">↓</span><span class="arw v-worse">↑</span> clearly worse</span>
       <span><span class="arw v-unclear">→</span> no clear change</span><span><span class="arw v-few">–</span> not enough games</span></p>
-    <p class="muted small">An arrow points the way the number moved; the colour says whether that is good. For blunders, down is good.</p>
-    ${t.measures.map(measure).join('')}
-    <div class="fact"><h4>Blunders per 100 moves, by stage of the game</h4>
+    <p class="muted small">An arrow points the way the number moved; the colour says whether that is good. For blunders, down is good.
+      “Better” or “worse” is said only when the 95% interval of the change leaves out zero (whole games resampled); with this many lines, about 1 in 20 does so by chance.
+      Rebuilt from your new games and Stockfish’s stored analysis.</p>`;
+  frame('Progress', `
+    <p class="muted small">Games up to <b>${p.updated ?? '–'}</b> · ${plural(p.games_7d, 'game')} in the last 7 days · ${plural(p.games_since, 'game')} since you started training on ${p.start}.</p>
+    ${p.tcs.length > 1 ? seg('p-tc', p.tcs.map((x) => [x.tc, `${cap(x.tc)} · ${x.since_games}`] as [string, string]), t.tc) : ''}
+    <div class="fact key"><h4>${cap(t.tc)}: before and since ${p.start}</h4>
+      <p class="samp first">${plural(t.before_games, 'game')} before, ${plural(t.since_games, 'game')} since.</p>
+      ${t.enough ? `${keyList('better')}${keyList('worse')}
+        ${nOf('better') + nOf('worse') === 0 ? '<p class="stat">Nothing has clearly changed yet.</p>' : ''}
+        <p class="samp">${nOf('unclear')} with no clear change, ${nOf('few')} with too few games. Before → since.</p>`
+      : `<p class="stat"><b>Comparisons start at ${p.min.games} games since the start</b> (${Math.max(0, p.min.games - t.since_games)} to go). Until then the counts are shown as they are, in the sections below.</p>`}
+    </div>
+    ${rt?.rows.length ? `<div class="fact"><h4>Ratings since ${p.start}</h4>
+      <table><tbody>${rt.rows.map((r) => `<tr><td>${SITE[r.site]} ${r.tc}</td><td>${r.start ?? '–'} → <b>${r.now}</b></td><td>${plural(r.games, 'game')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${trained.cards && trained.after.n ? `<div class="fact"><h4>Trained positions, back in your games</h4>
+      <p class="stat">They came up again in ${plural(trained.after.n, 'game')}: you played the right move in <b>${trained.after.right}</b>${share(trained.after)}.</p></div>` : ''}
+    ${sec('p-measures', 'Each measure in detail', t.measures.map(measure).join(''), plural(t.measures.length, 'measure'))}
+    ${sec('p-stages', 'Blunders by stage of the game', `<div class="fact">
       <table class="cmp"><thead><tr><th>Moves</th><th>Before</th><th>Since</th><th>Change</th></tr></thead><tbody>${t.stages.map((c) => cmpRow(c.id.replace('-', '–'), c)).join('')}</tbody></table>
-      <p class="samp">Same rule as above (15+ Win% lost, positions in the balance). In brackets: blunders/moves. A stage is compared from ${p.min.moves} moves since the start.</p></div>
-    <div class="fact"><h4>Kinds of blunder, per 100 games</h4>
+      <p class="samp">Blunders per 100 moves (15+ Win% lost, positions in the balance). In brackets: blunders/moves. A stage is compared from ${p.min.moves} moves since the start.</p></div>`)}
+    ${sec('p-types', 'Kinds of blunder', `<div class="fact">
       <table class="cmp"><thead><tr><th>Kind</th><th>Before</th><th>Since</th><th>Change</th></tr></thead><tbody>${t.types.map((c) => cmpRow(TYPE_NAMES[c.id] ?? c.id, c)).join('')}</tbody></table>
-      <p class="samp">Deep-checked blunders carrying each tag (the same tags as on your cards; one blunder can carry several). In brackets: blunders/games.</p></div>
-    <div class="fact"><h4>Month by month</h4>
+      <p class="samp">Per 100 games. Deep-checked blunders carrying each tag (the same tags as on your cards; one blunder can carry several). In brackets: blunders/games.</p></div>`)}
+    ${sec('p-time', 'Month by month, week by week', `<div class="fact"><h4>Month by month</h4>
       <table><thead><tr><th>Month</th><th>Games</th><th>Blunders /100 moves</th><th>Win% lost /move</th><th>Vs rating</th></tr></thead><tbody>${t.months.map(monthRow).join('')}</tbody></table>
       <p class="samp">The last ${t.months.length} months with ${t.tc} games. A month is filled in from ${p.min.games} games. No intervals here: single months move by chance.</p></div>
     ${t.weeks?.length ? `<div class="fact"><h4>Week by week</h4>
       <table><thead><tr><th>Week</th><th>Games</th><th>Blunders /100 moves</th><th>Win% lost /move</th><th>Vs rating</th></tr></thead><tbody>${t.weeks.map((w) => `<tr><td>${weekLabel(w.week)}</td><td>${w.games}</td>
         <td>${w.blunders !== null ? fmt(w.blunders) : w.games ? 'too few' : ''}</td><td>${w.lost !== null ? fmt(w.lost, 2) : ''}</td><td>${w.vs_rating !== null ? signed(w.vs_rating) : ''}</td></tr>`).join('')}</tbody></table>
-      <p class="samp">The last ${t.weeks.length} weeks, Monday to Sunday; the newest week is still running. The two move columns are filled in from ${p.min.moves} moves that week, “Vs rating” from ${p.min.games} games. No intervals here: single weeks move by chance even more than months.</p></div>` : ''}
-    <h3>Positions you trained, in your games</h3>
-    ${trainedHtml}
-    <h3>By opening</h3>
-    <div class="list"><button class="item" id="p-open"><div class="top"><span class="name">Progress by opening</span><span class="num">›</span></div>
-      <div class="sub">Blunders in your first 15 moves, your leak positions and your cards, per opening, before and since.</div></button></div>`);
+      <p class="samp">The last ${t.weeks.length} weeks, Monday to Sunday; the newest week is still running. The two move columns are filled in from ${p.min.moves} moves that week, “Vs rating” from ${p.min.games} games. No intervals here: single weeks move by chance even more than months.</p></div>` : ''}`)}
+    ${sec('p-ratings', 'Ratings and performance', ratingsHtml() || '<p class="muted small">No rated games yet.</p>')}
+    ${sec('p-trained', 'Positions you trained, in your games', trainedHtml)}
+    ${sec('p-open', 'By opening', `<div class="list"><button class="item" id="p-open"><div class="top"><span class="name">Progress by opening</span><span class="num">›</span></div>
+      <div class="sub">Blunders in your first 15 moves, your leak positions and your cards, per opening, before and since.</div></button></div>`)}
+    ${sec('p-how', 'How to read this', legend)}
+    ${sec('p-refresh', 'Check for new games', freshBoxHtml())}`);
   const body = $('#page-body');
+  wireSecs();
   body.querySelectorAll<HTMLButtonElement>('#p-tc button').forEach((b) => b.addEventListener('click', () => {
     progressTc = b.dataset.v as TcProgress['tc'];
     const y = body.scrollTop;
@@ -632,7 +695,7 @@ function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGam
     body.scrollTop = y;
   }));
   wireFreshBox();
-  $('#p-open').addEventListener('click', () => go(showOpenings, () => renderProgress(p, trained)));
+  $('#p-open').addEventListener('click', () => { openSecs.add('o-progress'); go(showOpenings, () => renderProgress(p, trained)); });
 }
 
 // ---------------------------------------------------------------- Today (2.8.0)
@@ -708,31 +771,44 @@ function renderToday(d: DayData) {
   };
   const readList = (items: string[], key: string) => `<ul>${items.map((x, i) => `<li>${esc(x)}${paired(x, `${key}${i}`)}</li>`).join('')}</ul>`;
   const moment = (m: Moment, i: number) => momentCard(m, `mo-${i}`, readMs.length && readMs === t.moments ? `Blunder ${i + 1} · ` : '');
+  const rowOf = (id: string) => t.rows.find((r) => r.id === id);
+  const bl = rowOf('blunders'), cv = rowOf('converted'), lt = rowOf('lost_on_time');
+  const next = d.read?.try_next.length ? d.read.try_next : work.map((w) => w.text);
+  const readHtml = d.read ? `<div class="fact read">
+      <p class="stat">${esc(d.read.summary)}</p>${paired(d.read.summary, 's')}
+      ${d.read.stands_out.length ? `<p class="tt">What stands out</p>${readList(d.read.stands_out, 'o')}` : ''}
+      ${d.read.try_next.length ? `<p class="tt">Try in your next games</p>${readList(d.read.try_next, 'n')}` : ''}
+      ${readBoards.length ? `<p class="samp">Boards: the position before your move, from your side. ${ARROW_KEY} The boards are your stored games, not drawn by AI.</p>` : ''}
+      <p class="samp">Written by AI (Claude) at ${hm(d.read.at)} from the numbers and Stockfish lines on this screen. It was not shown the positions. Every move and number in it was checked against this screen’s data before it was published.</p>
+    </div>` : '';
+  const advice = [...work.map((w) => ({ text: w.text, why: w.why })), ...moreTips.map((p) => ({ text: p.text, why: tipWhy(p.id, t, d.rules) }))];
   frame('Today', `
-    <p class="muted small">${isToday ? '' : `No games from today are in the app yet. This is your latest day with games.<br>`}<b>${dayLabel(d.date)}</b> · games that ended ${hm(d.from)} to ${hm(d.to)}.
-      From your stored games and Stockfish’s stored analysis.</p>
-    ${freshBoxHtml()}
+    <p class="muted small">${isToday ? '' : `No games from today are in the app yet. This is your latest day with games.<br>`}<b>${dayLabel(d.date)}</b> · games that ended ${hm(d.from)} to ${hm(d.to)}.</p>
     ${d.tcs.length > 1 ? seg('d-tc', d.tcs.map((x) => [x.tc, `${cap(x.tc)} · ${x.games}`] as [string, string]), t.tc) : ''}
-    <div class="fact">
+    <div class="fact key">
       <h4>${cap(t.tc)}: ${plural(t.games, 'game')}</h4>
       <p class="big2"><b>${t.w}</b> <span class="lab">won</span> <b>${t.l}</b> <span class="lab">lost</span>${t.d ? ` <b>${t.d}</b> <span class="lab">drawn</span>` : ''}</p>
+      ${t.ratings.map((r) => `<p class="stat">${SITE_NAMES[r.site] ?? r.site} rating: ${r.start === null ? '' : `${r.start} → `}<b>${r.now}</b></p>`).join('')}
+      <ul class="short">
+        ${bl ? `<li>Blunders per 100 moves: <b>${rateText(bl.day)}</b> <span class="k">${rateText(bl.prev)} in the ${d.compare_days} days before</span></li>` : ''}
+        ${cv && cv.day.n ? `<li>Winning games: won <b>${cv.day.x} of ${cv.day.n}</b>${lt ? `, lost ${lt.day.x} on time` : ''} <span class="k">${pc(cv.prev)} won before</span></li>` : ''}
+      </ul>
+      ${d.read ? `<p class="tt">Coach’s read</p><p class="stat">${esc(d.read.summary)}</p><p class="samp">Written by AI (Claude) from this day’s numbers.</p>` : ''}
+    </div>
+    ${next.length || ctx.train ? `<div class="fact"><h4>Do next</h4>
+      ${next.length ? `<ol class="next">${next.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+      <p class="samp">${d.read?.try_next.length ? 'From the coach’s read (written by AI).' : 'Fixed tips, picked by the day’s counts.'}</p>` : ''}
+      ${ctx.train ? `<div class="buttons drill"><button id="d-drill" class="secondary"${drill ? '' : ' disabled'}>${drill ? `Drill this day’s games: ${plural(Math.min(drill, 10), 'card')}${drill > 10 ? ` of ${drill}` : ''}` : 'No cards left to drill from this day'}</button></div>` : ''}
+    </div>` : ''}
+    ${d.read ? sec('t-read', 'Coach’s read in full', readHtml, readBoards.length ? `${plural(readBoards.length, 'board')}` : '') : ''}
+    ${sec('t-swings', 'The biggest blunders, on the board', t.moments.length ? `<p class="muted small">The ${plural(t.moments.length, 'blunder')} that lost the most Win%, of ${t.deep_blunders} deep-checked that day (at most 2 per game). ${ARROW_KEY}</p>
+      ${t.moments.map(moment).join('')}` : '<p class="muted small">No deep-checked blunders that day.</p>', plural(t.moments.length, 'board'))}
+    ${t.patterns?.some((p) => p.x) ? sec('t-patterns', 'What the blunders have in common', `<div class="fact"><table class="cmp"><thead><tr><th></th><th>Blunders</th></tr></thead><tbody>${t.patterns.filter((p) => p.x).map((p) => `<tr><td>${esc(patternName(p))}</td><td>${p.x}<span class="k"> of ${t.deep_blunders}</span></td></tr>`).join('')}</tbody></table>
+        <p class="samp">Counted over all ${t.deep_blunders} deep-checked blunders of the day by fixed rules, from Stockfish’s stored moves and the rules of the board. One blunder can fit several rows; many fit none. No text here is written by AI. All your games together: Menu → Patterns.</p></div>`) : ''}
+    ${sec('t-numbers', 'The day in numbers', `<div class="fact"><h4>How the day went</h4>
       ${t.ratings.map((r) => `<p class="stat">${esc(ratingText(r))}</p>`).join('')}
       ${t.vs_expected.n ? `<p class="samp">Against the ratings: ${sgn(t.vs_expected.x)} games in ${plural(t.vs_expected.n, 'rated game')} (your score minus the score the two ratings predict).
         The ${d.compare_days} days before: ${sgn(t.prev_vs_expected.x)} in ${plural(t.prev_vs_expected.n, 'game')}.</p>` : ''}
-    </div>
-    ${d.read ? `<h3>Coach’s read</h3>
-      <div class="fact read">
-        <p class="stat">${esc(d.read.summary)}</p>${paired(d.read.summary, 's')}
-        ${d.read.stands_out.length ? `<p class="tt">What stands out</p>${readList(d.read.stands_out, 'o')}` : ''}
-        ${d.read.try_next.length ? `<p class="tt">Try in your next games</p>${readList(d.read.try_next, 'n')}` : ''}
-        ${readBoards.length ? `<p class="samp">Boards: the position before your move, from your side. ${ARROW_KEY} The boards are your stored games, not drawn by AI.</p>` : ''}
-        <p class="samp">Written by AI (Claude) at ${hm(d.read.at)} from the numbers and Stockfish lines on this screen. It was not shown the positions. Every move and number in it was checked against this screen’s data before it was published.</p>
-      </div>` : ''}
-    ${work.length ? `<h3>What to work on</h3>
-      ${work.map((w, i) => `<div class="fact"><div class="tip first"><span class="tl">${i + 1} of ${work.length} · fixed text, picked by the day’s counts</span>${esc(w.text)}</div><p class="samp">${esc(w.why)}</p></div>`).join('')}` : ''}
-    <p class="muted small">One day is a small sample, so nothing below is called better or worse. The tested comparisons are on the Progress screen.
-      In brackets: the counts behind each number. Compared with your ${plural(t.prev_games, `${t.tc} game`)} of the ${d.compare_days} days before.</p>
-    <div class="fact"><h4>How the day went</h4>
       <table class="cmp">${head}<tbody>${t.rows.map((r) => row(DAY_ROWS[r.id]?.title ?? r.id, r, r.id !== 'blunders')).join('')}</tbody></table>
       <p class="samp">${Object.values(DAY_ROWS).map((r) => `${r.title}: ${r.what}`).join(' ')}</p></div>
     <div class="fact"><h4>Blunders per 100 moves, by stage of the game</h4>
@@ -743,30 +819,94 @@ function renderToday(d: DayData) {
     <div class="fact"><h4>Kinds of blunder, per 100 games</h4>
       <table class="cmp">${head.replace('<th></th>', '<th>Kind</th>')}<tbody>${t.types.map((r) => row(TYPE_NAMES[r.id] ?? r.id, r)).join('')}</tbody></table>
       <p class="samp">Deep-checked blunders carrying each tag (one blunder can carry several). In brackets: blunders/games.</p></div>
-    <div class="fact"><h4>Sitting by sitting</h4>
+    <p class="muted small">One day is a small sample, so nothing here is called better or worse. The tested comparisons are on the Progress screen.
+      In brackets: the counts behind each number. Compared with your ${plural(t.prev_games, `${t.tc} game`)} of the ${d.compare_days} days before.</p>`, '4 tables')}
+    ${sec('t-sittings', 'Sitting by sitting', `<div class="fact">
       <table><thead><tr><th>Time</th><th>Games</th><th>Results</th><th>Blunders /100 moves</th></tr></thead><tbody>${t.sittings.map((s) => `<tr><td>${hm(s.from)}–${hm(s.to)}</td><td>${s.games}</td>
         <td class="res">${esc(s.results)}</td><td>${rateText(s.blunders)}<span class="k"> (${s.blunders.x}/${s.blunders.n})</span></td></tr>`).join('')}</tbody></table>
       <p class="samp">A sitting: games that start within 15 minutes of the one before. Results in the order played.
-        ${t.after_loss.w + t.after_loss.l + t.after_loss.d ? `The game straight after a loss, same sitting: ${t.after_loss.w} won, ${t.after_loss.l} lost${t.after_loss.d ? `, ${t.after_loss.d} drawn` : ''}.` : ''}</p></div>
-    ${moreTips.length ? `<h3>More general advice</h3>
-      <p class="muted small">Fixed texts, the same as on the Insights screen. Each one appears when a count from this day meets a fixed rule; the rule is written under it.</p>
-      ${moreTips.map((p) => `<div class="fact"><div class="tip first"><span class="tl">Tip · general advice, fixed text</span>${esc(p.text)}</div><p class="samp">${esc(tipWhy(p.id, t, d.rules))}</p></div>`).join('')}` : ''}
-    ${t.patterns?.some((p) => p.x) ? `<h3>What the blunders have in common</h3>
-      <div class="fact"><table class="cmp"><thead><tr><th></th><th>Blunders</th></tr></thead><tbody>${t.patterns.filter((p) => p.x).map((p) => `<tr><td>${esc(patternName(p))}</td><td>${p.x}<span class="k"> of ${t.deep_blunders}</span></td></tr>`).join('')}</tbody></table>
-        <p class="samp">Counted over all ${t.deep_blunders} deep-checked blunders of the day by fixed rules, from Stockfish’s stored moves and the rules of the board. One blunder can fit several rows; many fit none. No text here is written by AI.</p></div>
-` : ''}
-    <h3>The biggest swings</h3>
-    ${t.moments.length ? `<p class="muted small">The ${plural(t.moments.length, 'blunder')} that lost the most Win%, of ${t.deep_blunders} deep-checked that day (at most 2 per game). ${ARROW_KEY}</p>
-      ${ctx.train ? `<div class="buttons drill"><button id="d-drill" class="secondary"${drill ? '' : ' disabled'}>${drill ? `Drill this day’s games: ${plural(Math.min(drill, 10), 'card')}${drill > 10 ? ` of ${drill}` : ''}` : 'No cards left to drill from this day'}</button></div>` : ''}
-      ${t.moments.map(moment).join('')}` : '<p class="muted small">No deep-checked blunders that day.</p>'}`);
+        ${t.after_loss.w + t.after_loss.l + t.after_loss.d ? `The game straight after a loss, same sitting: ${t.after_loss.w} won, ${t.after_loss.l} lost${t.after_loss.d ? `, ${t.after_loss.d} drawn` : ''}.` : ''}</p></div>`, plural(t.sittings.length, 'sitting'))}
+    ${advice.length ? sec('t-advice', 'General advice, and why it is shown', `<p class="muted small">Fixed texts, the same as on the Insights screen. Each one appears when a count from this day meets a fixed rule; the rule is written under it.</p>
+      ${advice.map((a) => `<div class="fact"><div class="tip first"><span class="tl">Tip · general advice, fixed text</span>${esc(a.text)}</div><p class="samp">${esc(a.why)}</p></div>`).join('')}`, plural(advice.length, 'tip')) : ''}
+    ${sec('t-refresh', 'Check for new games', `${freshBoxHtml()}<p class="muted small">From your stored games and Stockfish’s stored analysis.</p>`)}`);
   const body = $('#page-body');
-  drawMoments([...t.moments.map((m, i) => ({ id: `mo-${i}`, m })), ...readBoards]);
+  wireSecs({ 't-read': () => drawMoments(readBoards), 't-swings': () => drawMoments(t.moments.map((m, i) => ({ id: `mo-${i}`, m }))) });
   body.querySelectorAll<HTMLButtonElement>('#d-tc button').forEach((b) => b.addEventListener('click', () => {
     todayTc = b.dataset.v as DayTc['tc'];
     renderToday(d);
   }));
   wireFreshBox();
   document.querySelector('#d-drill')?.addEventListener('click', () => ctx.train!.start(d.from));
+}
+
+// ---------------------------------------------------------------- Patterns (2.15.0)
+
+let patternTc: PatternTc['tc'] = 'all';
+
+async function showPatterns() {
+  frame('Patterns', '<p class="muted">Loading…</p>');
+  let f: InsightsFile;
+  try {
+    f = await load<InsightsFile>('data/insights.json');
+  } catch {
+    frame('Patterns', '<p>The pattern numbers aren’t available offline yet. Open this screen once while online.</p>');
+    return;
+  }
+  if (!f.patterns?.tcs.length) {
+    frame('Patterns', '<p>Pattern numbers arrive with the next rebuild.</p>');
+    return;
+  }
+  renderPatterns(f.patterns);
+}
+
+function renderPatterns(p: PatternsData) {
+  const t = p.tcs.find((x) => x.tc === patternTc) ?? p.tcs[0];
+  const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  const rows = frequent(t);
+  const share = (x: number) => (t.blunders ? `${Math.round((100 * x) / t.blunders)}%` : '–');
+  // Drills take cards from every time control, so their order does too.
+  const order = frequent(p.tcs.find((x) => x.tc === 'all') ?? t).map((r) => r.id);
+  const sel = (ids: string[]): DrillSel => ({ kind: 'pattern', ids });
+  const ready = ctx.train?.drillCount(sel(order)) ?? 0, total = ctx.train?.drillTotal(sel(order)) ?? 0;
+  const draw: Record<string, () => void> = {};
+  const one = (r: PatternsData['tcs'][number]['rows'][number]) => {
+    const n = ctx.train?.drillCount(sel([r.id])) ?? 0;
+    const boards = r.moments.map((m, i) => ({ id: `pt-${r.id}-${i}`, m }));
+    draw[`pt-${r.id}`] = () => drawMoments(boards);
+    return sec(`pt-${r.id}`, esc(patternLabel(r.id)), `<div class="fact">
+        <p class="stat">${esc(PATTERNS[r.id]?.what ?? '')}</p>
+        <p class="big2"><b>${r.x.toLocaleString()}</b> <span class="lab">blunders · ${share(r.x)} of all</span></p>
+        ${r.queen ? `<p class="samp">${r.queen.toLocaleString()} of them with your queen.</p>` : ''}
+        <p class="samp">${esc(lately(r, p.rules.recent_days))}</p>
+        <div class="tip"><span class="tl">Tip · general advice, fixed text</span>${esc(r.tip)}</div>
+        ${n ? `<div class="buttons drill"><button data-pdrill="${r.id}" class="secondary">Drill this pattern: ${plural(Math.min(n, 10), 'card')}${n > 10 ? ` of ${n}` : ''}</button></div>` : ''}
+      </div>
+      ${boards.map((b) => momentCard(b.m, b.id, '', new Date(b.m.t * 1000).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }))).join('')}`,
+      `${r.x.toLocaleString()} · ${share(r.x)}`);
+  };
+  frame('Patterns', `
+    ${seg('pt-tc', p.tcs.map((x) => [x.tc, cap(x.tc)] as [string, string]), t.tc)}
+    <div class="fact key"><h4>Your most frequent blunders</h4>
+      <ol class="next">${rows.slice(0, 3).map((r) => `<li><b>${esc(patternLabel(r.id))}</b> · ${r.x.toLocaleString()} (${share(r.x)})<br><span class="k">${esc(r.tip)}</span></li>`).join('')}</ol>
+      <p class="samp">Of your ${t.blunders.toLocaleString()} deep-checked blunders in ${plural(t.games, 'game')}. ${t.none.toLocaleString()} fit none of the patterns below.</p>
+      ${ctx.train && total ? `<div class="buttons drill"><button id="pt-drill" class="secondary"${ready ? '' : ' disabled'}>${ready ? `Drill ${plural(Math.min(ready, 10), 'card')}, most frequent pattern first` : 'No pattern cards left right now'}</button></div>
+      <p class="samp">${ready.toLocaleString()} of ${plural(total, 'card')} ready, from all time controls. A drill takes the place of your current set; cards left in that set come back later.</p>` : ''}
+    </div>
+    <h3>Each pattern</h3>
+    <p class="muted small">Most frequent first. Tap one for its numbers, a tip, a drill and example boards.</p>
+    ${rows.map(one).join('')}
+    ${sec('pt-how', 'How this is counted', `<p class="muted small">Every deep-checked blunder (a move that loses 15 or more Win%, confirmed by the deeper Stockfish search) is put through fixed rules that use Stockfish’s stored moves and the rules of the board. One blunder can fit several patterns. No new engine run, and no text here is written by AI.
+      “Lately” is the ${p.rules.recent_days} days up to ${p.to} (${plural(t.recent_games, 'game')}) against everything before; the two are shown side by side and are not tested against each other.
+      Not every blunder has a card: positions where several moves were about equally good, where you were in severe time trouble, or where the game was already decided are left out.
+      Boards: the costliest of your last ${p.rules.examples_from} blunders of that pattern, at most one per game. ${ARROW_KEY}</p>`)}`);
+  const body = $('#page-body');
+  wireSecs(draw);
+  body.querySelector('#pt-drill')?.addEventListener('click', () => ctx.train!.drillStart(sel(order)));
+  body.querySelectorAll<HTMLButtonElement>('[data-pdrill]').forEach((b) => b.addEventListener('click', () => ctx.train!.drillStart(sel([b.dataset.pdrill!]))));
+  body.querySelectorAll<HTMLButtonElement>('#pt-tc button').forEach((b) => b.addEventListener('click', () => {
+    patternTc = b.dataset.v as PatternTc['tc'];
+    renderPatterns(p);
+  }));
 }
 
 // ---------------------------------------------------------------- Endgames (2.13.0)
@@ -807,7 +947,7 @@ function renderEndgames(e: EndgamesData) {
   };
   const boards: { id: string; m: Moment }[] = [];
   const drillType = (id: string) => {
-    const n = ctx.train?.endCount([id]) ?? 0;
+    const n = ctx.train?.drillCount({ kind: 'end', types: [id] }) ?? 0;
     return n ? `<div class="buttons drill"><button data-drill="${id}" class="secondary">Drill this type: ${plural(Math.min(n, 10), 'card')}${n > 10 ? ` of ${n}` : ''}</button></div>` : '';
   };
   const type = (x: EndType) => {
@@ -832,7 +972,8 @@ function renderEndgames(e: EndgamesData) {
   const less = t.clock.find((c) => c.id === 'less');
   // The drill takes cards from every time control, so its order does too.
   const order = ranked((e.tcs.find((x) => x.tc === 'all') ?? t).types).map((x) => x.id);
-  const ready = ctx.train?.endCount(order) ?? 0, total = ctx.train?.endTotal(order) ?? 0;
+  const endSel = (types: string[]): DrillSel => ({ kind: 'end', types });
+  const ready = ctx.train?.drillCount(endSel(order)) ?? 0, total = ctx.train?.drillTotal(endSel(order)) ?? 0;
   frame('Endgames', `
     ${seg('e-tc', e.tcs.map((x) => [x.tc, `${cap(x.tc)} · ${x.n}`] as [string, string]), t.tc)}
     <p class="muted small">${plural(t.n, 'game')} of ${t.played.toLocaleString()} reached an endgame: ${e.rules.pieces} or fewer pieces left on the whole board, not counting kings and pawns.</p>
@@ -863,8 +1004,8 @@ function renderEndgames(e: EndgamesData) {
       drawMoments(boards.filter((b) => b.id.startsWith(`eg-${d.dataset.type}-`)));
     }
   }));
-  body.querySelector('#e-drill')?.addEventListener('click', () => ctx.train!.endStart(order));
-  body.querySelectorAll<HTMLButtonElement>('[data-drill]').forEach((b) => b.addEventListener('click', () => ctx.train!.endStart([b.dataset.drill!])));
+  body.querySelector('#e-drill')?.addEventListener('click', () => ctx.train!.drillStart(endSel(order)));
+  body.querySelectorAll<HTMLButtonElement>('[data-drill]').forEach((b) => b.addEventListener('click', () => ctx.train!.drillStart(endSel([b.dataset.drill!]))));
   body.querySelectorAll<HTMLButtonElement>('#e-tc button').forEach((b) => b.addEventListener('click', () => {
     endTc = b.dataset.v as EndTc['tc'];
     renderEndgames(e);
