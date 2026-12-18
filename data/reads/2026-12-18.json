@@ -1,17 +1,17 @@
 {
- "hash": "35a630cdbffc2d48",
+ "hash": "11662d2f250180ca",
  "date": "2026-12-18",
  "model": "claude-opus-5-5",
- "at": 1797608960,
- "summary": "You played 18 bullet games and won 12, lost 6, moving from 425 to 468, which was also your high for the day. What decided the day was finishing won positions: you won 11 of 13 winning games (85 percent, against 55 percent in the 28 days before), and lost none on time (23 percent before). Your blunder rate was 16.2 per 100 moves, against 18.1 before.",
+ "at": 1797622972,
+ "summary": "You played 19 bullet games and won 12, lost 7, and moved from 425 to 460. You converted well: of 13 games where you got winning, you won 11, or 85 percent against 55 percent in the 28 days before. You lost none of them on time. Your blunder rate was 15.1 per 100 moves against 18.1 before, but several big blunders still came from winning spots.",
  "stands_out": [
-  "In blunders 3, 7 and 8 your queen was taken, and each time it was already attacked before your move. You played a capture elsewhere instead of dealing with it.",
-  "Most mistakes came in moves 11-20: 36.2 blunders per 100 moves, against 9.7 in moves 1-10. Blunders 3, 4, 6, 7 and 8 all fall in moves 14 to 20.",
-  "Blunder 1 at move 20 allowed mate in one: Qxd6#. You were at 86 percent before it and had 9.7 seconds on your clock."
+  "In blunders 4 and 8 your queen was already attacked before your move, and you moved something else. It was taken on a6 and on f2. Both were thrown wins.",
+  "Moves 11 to 20 were your weak stretch, with 33.3 blunders per 100 moves. Blunders 4, 5, 7, 8 and 2 all fall in that range.",
+  "Blunders 1 and 3 were thrown wins with little time left, 6.2 and 4.0 seconds. Blunder 2 allowed mate in one, Qxd6#."
  ],
  "try_next": [
-  "Between moves 11 and 20, before you capture anything, check whether your queen is already attacked. That check would have mattered in blunders 3, 7 and 8.",
-  "Look for free material first. In blunder 7, Stockfish took the bishop on e2, which nothing defended. In blunder 5, it took the pawn on e5, which nothing defended.",
-  "When you are ahead and your clock sits between 50 and 10 percent, slow down by a second. Your blunder rate there was 35.3 and 33.3 per 100 moves, against 13.5 with more than half your clock left."
+  "Before each move, check whether your queen is attacked. That alone would have caught blunders 4 and 8.",
+  "Look for free captures first. In blunder 8 Qxe2 took a bishop that nothing defended. In blunder 6 Bxe5 took a pawn that nothing defended.",
+  "Around moves 11 to 20, ask what checks your opponent has next. In blunder 1 you allowed Qc5+, and in blunder 2 you allowed Qxd6#."
  ]
 }
