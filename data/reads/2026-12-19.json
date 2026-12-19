@@ -1,17 +1,17 @@
 {
- "hash": "83df8d9a436c1d73",
+ "hash": "840f84997d5ac71c",
  "date": "2026-12-19",
  "model": "claude-opus-5-5",
- "at": 1797703142,
- "summary": "You played 26 bullet games and won 8, lost 18. Your rating went from 420 down to 338, and most of the drop came in the last sitting of 10 games, which had a run of 8 losses. Your blunder rate was about the same as before, 17.7 per 100 moves against 17.9. What decided many games was throwing away won positions: you had 10 winning games and won 6 of them.",
+ "at": 1797714959,
+ "summary": "You played 60 bullet games and went 23 won, 36 lost, 1 drawn, with your rating going from 420 to 313. You reached a winning position in 34 games but won 18 of them. All 8 of your biggest blunders came from a winning position, so throwing away won games decided the day. Your blunder rate was 17.3 per 100 moves, close to the 17.9 before.",
  "stands_out": [
-  "In blunders 1, 3, 4, 5 and 7, Stockfish's move was to take a piece that nothing defended. You played something else, and the chance was gone.",
-  "In blunder 4, your queen on b3 was already attacked before your move. You played Bd3 and their queen took yours.",
-  "Blunders 1, 2, 3, 5, 6 and 8 all threw away a win. Blunder 3 came with 0.1 seconds on your clock, and blunder 2 let Re8+ check you and hit your rook on d8."
+  "Allowing mate: blunders 2, 3 and 8 each allowed a mate. Blunders 2 and 8 came in the same game, one move after the other, at moves 11 and 12.",
+  "Missed free pieces: in blunders 1 and 6 Stockfish's move took a piece that nothing defended (the rook on f6, the bishop on c4), and in each your own piece was taken instead.",
+  "Blunders came mostly after move 10: 12.2 per 100 moves in moves 1-10, but 23.7 to 32.2 later. They also rose once your clock dropped below half, to 32.4 and 36.1."
  ],
  "try_next": [
-  "Before each move, look first for any enemy piece you can take that nothing defends. Five of your eight biggest blunders missed a capture like that.",
-  "Before moving anything else, check if your queen is under attack. If it is, deal with that first, as blunder 4 shows.",
-  "After a loss you went 4 won and 11 lost. Take a short break after a loss instead of starting the next game right away, so a sitting does not turn into a long losing run."
+  "When you are winning, check every opponent check and capture before you move. Blunders 2, 3 and 8 allowed mate, and blunder 4 allowed Re8+ hitting your rook.",
+  "Before your move, look for any enemy piece nothing defends. In blunders 1 and 6 such a piece was there to take.",
+  "Stop the session after a few losses in a row. After a loss you won 11 and lost 19, and one sitting had a run of 8 losses."
  ]
 }
