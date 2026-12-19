@@ -1,17 +1,17 @@
 {
- "hash": "840f84997d5ac71c",
+ "hash": "fb1fc36dd24a10d0",
  "date": "2026-12-19",
  "model": "claude-opus-5-5",
- "at": 1797714959,
- "summary": "You played 60 bullet games and went 23 won, 36 lost, 1 drawn, with your rating going from 420 to 313. You reached a winning position in 34 games but won 18 of them. All 8 of your biggest blunders came from a winning position, so throwing away won games decided the day. Your blunder rate was 17.3 per 100 moves, close to the 17.9 before.",
+ "at": 1797724756,
+ "summary": "You played 70 bullet games: 28 won, 40 lost, 2 drawn. Your main rating went from 420 to 321 and touched 289 at its low. Your other rating went from 804 to 821. What cost you most was not converting. You reached 41 winning games and won 22 of them, which is 54% against 56% before. All eight of your biggest blunders came from positions Stockfish rated 93% or higher for you.",
  "stands_out": [
-  "Allowing mate: blunders 2, 3 and 8 each allowed a mate. Blunders 2 and 8 came in the same game, one move after the other, at moves 11 and 12.",
-  "Missed free pieces: in blunders 1 and 6 Stockfish's move took a piece that nothing defended (the rook on f6, the bishop on c4), and in each your own piece was taken instead.",
-  "Blunders came mostly after move 10: 12.2 per 100 moves in moves 1-10, but 23.7 to 32.2 later. They also rose once your clock dropped below half, to 32.4 and 36.1."
+  "In blunders 3 and 8, your piece was already attacked before your move. You also missed taking a piece that nothing defended: the queen on f7 and the bishop on b2.",
+  "In blunder 2 you missed taking the undefended rook on f6. In blunder 6 you missed a mate in 2 with Ra1+. In blunder 1, your pawn on h3 was already attacked and was then taken.",
+  "Blunder 4 allowed a forced mate in 2, and blunder 5 allowed mate in one. Your blunder rate was 13.5 per 100 moves with over half your clock left, and 28.8 to 33.3 once you got lower."
  ],
  "try_next": [
-  "When you are winning, check every opponent check and capture before you move. Blunders 2, 3 and 8 allowed mate, and blunder 4 allowed Re8+ hitting your rook.",
-  "Before your move, look for any enemy piece nothing defends. In blunders 1 and 6 such a piece was there to take.",
-  "Stop the session after a few losses in a row. After a loss you won 11 and lost 19, and one sitting had a run of 8 losses."
+  "Before each move, ask two things: which of my pieces is attacked right now, and can I take something for free? That check would have mattered in blunders 1, 2, 3 and 8.",
+  "When you are winning, look at every check and capture your opponent has before you move. Blunders 4 and 5 each gave away mate.",
+  "After a loss you won 13 and lost 21, and one sitting had a run of 8 losses. Take a short break after two losses in a row."
  ]
 }
