@@ -1,0 +1,17 @@
+{
+ "hash": "32406a49293dbeca",
+ "date": "2026-12-19",
+ "model": "claude-opus-5-5",
+ "at": 1797687659,
+ "summary": "You played 9 bullet games and won 4, lost 5, with your rating going from 420 to 410. You blundered 21.2 times per 100 moves, up from 17.9 in the 28 days before. Blunders 1, 2 and 3 each threw away a winning position, in games 4 and 5. In the 3 games where you were winning, you won 2 and lost 1 on time.",
+ "stands_out": [
+  "Free pieces went untaken. In blunders 1, 5, 7 and 8 Stockfish's move took something that nothing defended, including a queen on e1 in blunder 1.",
+  "Blunders 2 and 3 came in the same game and were both checks, Bc5+ and Nd6+, and in both their bishop took the piece you checked with.",
+  "The thrown wins came with little time left: 10.3, 7.6 and 13.0 seconds in blunders 1, 2 and 3. By move number, moves 21-30 had the most blunders, at 50.0 per 100 moves."
+ ],
+ "try_next": [
+  "Before each move, take a quick look at what their last move left undefended. Blunders 1, 5, 7 and 8 each missed a capture of something nothing defended.",
+  "Before you give a check, see if their pieces can take the checking piece. In blunders 2 and 3 their bishop did.",
+  "In blunders 5 and 7 a piece of yours was already attacked before your move. Look at what is attacked before you start a new plan."
+ ]
+}
