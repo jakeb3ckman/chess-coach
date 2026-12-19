@@ -1,17 +1,17 @@
 {
- "hash": "18ec003ba7b83c76",
+ "hash": "9a2cd2e1f04e9889",
  "date": "2026-12-18",
  "model": "claude-opus-5-5",
- "at": 1797645762,
- "summary": "You played 22 bullet games, won 13 and lost 9, and went from 425 to 452. What decided the day was how you handled winning games: you won 12 of 15, 80 percent against 55 before, and lost none of them on time, against 23 percent before. You blundered 14.1 times per 100 moves, down from 18.1. Still, each of the biggest blunders came from a position where you were well ahead.",
+ "at": 1797666422,
+ "summary": "You played 26 bullet games and split them 13 won, 13 lost, moving from 425 to 420. You converted more of your winning games than before, 12 of 17, and lost only 1 of them on time. What decided the day were big swings from winning positions: in blunders 1, 3, 4 and 5 you were at 92 or 95 percent and threw the win. The day ended with a sitting of 4 straight losses.",
  "stands_out": [
-  "Moves 11 to 20 were the danger zone: 29.2 blunders per 100 moves, against 8.8 in moves 1-10. Blunders 2, 4, 5, 6 and 8 came between move 15 and move 20.",
-  "In blunders 5 and 8 the target was already attacked before your move: their queen took your queen on a6, and their queen took your pawn on g2.",
-  "Blunders 3 and 4 each gave up a rook: their bishop took it on e2, and their pawn took it on a3. Blunder 2 allowed mate in one, Qxd6#."
+  "Most of the biggest blunders came while you were clearly winning. Blunders 3 and 4 left a rook to be taken, on e2 and a3.",
+  "Blunder 5 left your queen on a6, which was already attacked before your move, to be taken. In blunder 7 their rook took your queen on d1.",
+  "Your blunder rate was highest in moves 11-20, at 30.1 per 100 moves. Five of the eight biggest blunders came between moves 15 and 20."
  ],
  "try_next": [
-  "From move 11 to move 20, before each move, look at which of your pieces are already attacked and deal with that first.",
-  "When you are ahead, check what checks your move allows. Blunder 1 allowed Qc5+ with an attack on your bishop on c4, and blunder 2 allowed Qxd6#.",
-  "Before you move a rook to a new square, check whether an enemy piece can take it there, as happened on e2 and a3."
+  "When you are winning, before each move ask what their queen can attack. In blunder 1, Rd1 allowed Qc5+, a check that also hit your bishop on c4.",
+  "Before you move, check whether any of your pieces is already attacked, as your queen was in blunder 5.",
+  "Before moving your king, look for a mate in one. In blunder 2, Ke7 allowed Qxd6#. After two losses in a row, take a short break before the next sitting."
  ]
 }
