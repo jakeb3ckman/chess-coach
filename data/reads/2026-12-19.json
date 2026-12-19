@@ -1,17 +1,17 @@
 {
- "hash": "32406a49293dbeca",
+ "hash": "83df8d9a436c1d73",
  "date": "2026-12-19",
  "model": "claude-opus-5-5",
- "at": 1797687659,
- "summary": "You played 9 bullet games and won 4, lost 5, with your rating going from 420 to 410. You blundered 21.2 times per 100 moves, up from 17.9 in the 28 days before. Blunders 1, 2 and 3 each threw away a winning position, in games 4 and 5. In the 3 games where you were winning, you won 2 and lost 1 on time.",
+ "at": 1797703142,
+ "summary": "You played 26 bullet games and won 8, lost 18. Your rating went from 420 down to 338, and most of the drop came in the last sitting of 10 games, which had a run of 8 losses. Your blunder rate was about the same as before, 17.7 per 100 moves against 17.9. What decided many games was throwing away won positions: you had 10 winning games and won 6 of them.",
  "stands_out": [
-  "Free pieces went untaken. In blunders 1, 5, 7 and 8 Stockfish's move took something that nothing defended, including a queen on e1 in blunder 1.",
-  "Blunders 2 and 3 came in the same game and were both checks, Bc5+ and Nd6+, and in both their bishop took the piece you checked with.",
-  "The thrown wins came with little time left: 10.3, 7.6 and 13.0 seconds in blunders 1, 2 and 3. By move number, moves 21-30 had the most blunders, at 50.0 per 100 moves."
+  "In blunders 1, 3, 4, 5 and 7, Stockfish's move was to take a piece that nothing defended. You played something else, and the chance was gone.",
+  "In blunder 4, your queen on b3 was already attacked before your move. You played Bd3 and their queen took yours.",
+  "Blunders 1, 2, 3, 5, 6 and 8 all threw away a win. Blunder 3 came with 0.1 seconds on your clock, and blunder 2 let Re8+ check you and hit your rook on d8."
  ],
  "try_next": [
-  "Before each move, take a quick look at what their last move left undefended. Blunders 1, 5, 7 and 8 each missed a capture of something nothing defended.",
-  "Before you give a check, see if their pieces can take the checking piece. In blunders 2 and 3 their bishop did.",
-  "In blunders 5 and 7 a piece of yours was already attacked before your move. Look at what is attacked before you start a new plan."
+  "Before each move, look first for any enemy piece you can take that nothing defends. Five of your eight biggest blunders missed a capture like that.",
+  "Before moving anything else, check if your queen is under attack. If it is, deal with that first, as blunder 4 shows.",
+  "After a loss you went 4 won and 11 lost. Take a short break after a loss instead of starting the next game right away, so a sitting does not turn into a long losing run."
  ]
 }
