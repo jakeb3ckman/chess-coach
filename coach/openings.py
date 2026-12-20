@@ -375,8 +375,8 @@ def build_progress(games: list[dict], groups_out: dict, leaks: list[dict], node_
     blund = defaultdict(lambda: {"before": Counter(), "since": Counter()})
     for g in games:
         p = data_dir / "analysis" / g["site"] / g["ended_at"][:7] / f"{g['site_id']}.json"
-        if not p.exists() or "_group" not in g:
-            continue
+        if not p.exists() or "_group" not in g or g.get("_aside"):
+            continue  # _aside: a day set aside (coach/aside.py)
         with open(p) as f:
             a = json.load(f)
         me = g["my_color"]
@@ -403,6 +403,8 @@ def build_progress(games: list[dict], groups_out: dict, leaks: list[dict], node_
         cnt = {"before": Counter(), "since": Counter()}
         grp = Counter()
         for g, i in oo:
+            if g.get("_aside"):
+                continue
             mv = g["_m"][i]
             c = cnt[period(g)]
             c["n"] += 1
@@ -411,7 +413,7 @@ def build_progress(games: list[dict], groups_out: dict, leaks: list[dict], node_
             c["good" if mv in good else "old" if mv in old else
               "other" if (mv in behind or complete) else "unchecked"] += 1
             grp[g.get("_group")] += 1
-        row = rows.get((color, grp.most_common(1)[0][0]))
+        row = rows.get((color, grp.most_common(1)[0][0])) if grp else None
         if row is None:
             continue
         san = lambda u: b.san(chess.Move.from_uci(u))  # noqa: E731

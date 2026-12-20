@@ -573,3 +573,10 @@ Every before/since comparison on the Progress screen now has an arrow: on the fi
 - **First numbers (3,659 games, 12,137 deep-checked blunders).** Left an attacked piece 2,253; missed a free piece 1,874; moved a piece where it was taken 1,535 (511 with the queen); took a defended piece 430; allowed a forced mate 344; missed a forced mate 265; allowed a check that won a piece 203. 6,366 fit none. 1,463 of 2,909 cards carry at least one pattern.
 - **Tested.** Pipeline suite 116 passed (2 new), app suite 67 passed (3 new). Browser at 393×852 on real data: Today, Progress, Openings and Patterns with every section closed and open (24 boards drawn on Today), the pattern drills (all, and one pattern), the opening drills (one colour, and one opening); no sideways scrolling, no console errors.
 - **Not tested.** On the iPhone.
+
+### 2.16.0: days set aside (2026-12-19)
+
+- **What changed.** A list of dates in the settings whose games are left out of the numbers about usual play, and kept on Today and as cards. First date: 2026-12-19 (70 bullet games).
+- **Effect on bullet, since the training start (489 games with the day, 419 without).** Score against the ratings: -1.2 with the day, 0.0 without. Winning games lost on time: 20.5% with, 21.9% without (still clearly worse). Blunders per 100 moves: 17.7 with, 17.8 without.
+- **Tested.** Pipeline suite 119 passed (3 new), app suite 68 passed (1 new). Browser at 393x852 on real data: the note on Today, Progress, Insights, Patterns, Endgames and progress by opening; no sideways scrolling, no console errors.
+- **Not tested.** On the iPhone.

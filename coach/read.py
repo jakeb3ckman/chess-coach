@@ -234,8 +234,8 @@ def read_path(data: Path, date: str) -> Path:
 
 def stored_read(data: Path, day: dict | None) -> dict | None:
     """The stored read for this day, only if it was written from exactly these facts."""
-    if not day or not day.get("tcs"):
-        return None
+    if not day or not day.get("tcs") or day.get("set_aside"):
+        return None  # a day set aside gets no read: its numbers are not my usual play
     p = read_path(data, day["date"])
     if not p.exists():
         return None
@@ -265,6 +265,8 @@ def run(data: Path, day: dict | None) -> str:
     """The `coach read` command. Returns what it did, for the log."""
     if not day or not day.get("tcs"):
         return "no day to read"
+    if day.get("set_aside"):
+        return "day set aside: no read"
     if stored_read(data, day):
         return "read is up to date"
     if not os.environ.get("ANTHROPIC_API_KEY"):

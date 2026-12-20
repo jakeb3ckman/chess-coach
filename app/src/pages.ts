@@ -12,7 +12,7 @@ import {
   type Block, type EndgamesData, type EndTc, type EndType, type Verdict,
 } from './endgames.ts';
 import {
-  CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, blunderRefs, momentTitle, patternName, readMoments, rate, rateText, ratingText, SITE_NAMES, tagNames, tipWhy, workOn,
+  CLOCK_NAMES, DAY_ROWS, dayLabel, defaultDayTc, hm, localIso, blunderRefs, momentTitle, patternName, asideText, readMoments, rate, rateText, ratingText, SITE_NAMES, type SetAside, tagNames, tipWhy, workOn,
   type DayData, type DayRow, type DayTc, type Moment, type XN,
 } from './today.ts';
 import {
@@ -52,7 +52,7 @@ interface Leak {
 interface OpeningsFile {
   format: number; games: number; groups: Record<Color, Group[]>; replies: Reply[]; leaks: Leak[];
   nodes: Record<string, TreeNode>; start: Record<Color, string>;
-  progress?: { start: string; min_games_since: number; right_within: number; ratings?: { rows: RatingRow[]; min_games: number } };
+  progress?: { start: string; min_games_since: number; right_within: number; set_aside?: SetAside; ratings?: { rows: RatingRow[]; min_games: number } };
   rules: { leak_min_drop: number; leak_error_drop: number; right_within: number; group_min_games: number; trend_block: number };
 }
 interface InsightTable { title: string; head: string[]; rows: string[][] }
@@ -61,7 +61,7 @@ interface RatingRow {
   site: 'chesscom' | 'lichess'; tc: 'bullet' | 'blitz' | 'rapid'; start: number | null; now: number; now_date: string;
   games: number; w: number; d: number; l: number; enough: boolean; opp_avg?: number; perf?: number; lo?: number; hi?: number;
 }
-interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData; day?: DayData | null; endgames?: EndgamesData; read?: InsightRead; patterns?: PatternsData | null }
+interface InsightsFile { format: number; games: number; lines: InsightLine[]; thresholds: { games: number; moves: number; events: number; comparisons: string }; progress?: ProgressData; day?: DayData | null; endgames?: EndgamesData; read?: InsightRead; patterns?: PatternsData | null; set_aside?: SetAside }
 /** The AI-written read of the insights (coach/insight_read.py). Each point names the insight it comes from. */
 interface InsightRead { summary: string; stands_out: ReadPoint[]; try_next: ReadPoint[]; at: number; games: number }
 interface ReadPoint { insight: string; text: string }
@@ -148,6 +148,8 @@ function wireSecs(draw: Record<string, () => void> = {}) {
     run();
   });
 }
+
+const asideHtml = (a?: SetAside | null) => (a?.games ? `<p class="aside">${esc(asideText(a))}</p>` : '');
 
 function go(next: () => void, current: () => void) {
   back.push(current);
@@ -243,6 +245,7 @@ function progressHtml(c: Color): string {
   const active = groups.filter((g) => sinceGames(g) > 0);
   const idle = groups.filter((g) => sinceGames(g) === 0);
   return `
+    ${asideHtml(pr.set_aside)}
     <p class="muted small">Your training start date (a setting). Games ending on or after it count as "since".
       A good move is within ${pr.right_within} Win% of Stockfish's best (position pass); "old move" is your leak move there.
       Comparisons resting on fewer than ${min} games since the start say "not enough games yet"; the counts are always shown.
@@ -467,6 +470,7 @@ async function showInsights() {
     <h3>All insights</h3>` : '';
   frame('Insights', `
     ${readHtml}
+    ${asideHtml(f.set_aside)}
     <p class="muted small">Every number is counted from your ${f.games.toLocaleString()} games and Stockfish's stored analysis, rebuilt each night.
       A line appears only with at least ${t.games} games, ${t.moves} moves or ${t.events} events behind it; a comparison only when ${esc(t.comparisons)}.
       Tips are fixed general advice, kept separate from the numbers.</p>
@@ -654,6 +658,7 @@ function renderProgress(p: ProgressData, trained: ReturnType<typeof trainedInGam
       Rebuilt from your new games and Stockfish’s stored analysis.</p>`;
   frame('Progress', `
     <p class="muted small">Games up to <b>${p.updated ?? '–'}</b> · ${plural(p.games_7d, 'game')} in the last 7 days · ${plural(p.games_since, 'game')} since you started training on ${p.start}.</p>
+    ${asideHtml(p.set_aside)}
     ${p.tcs.length > 1 ? seg('p-tc', p.tcs.map((x) => [x.tc, `${cap(x.tc)} · ${x.since_games}`] as [string, string]), t.tc) : ''}
     <div class="fact key"><h4>${cap(t.tc)}: before and since ${p.start}</h4>
       <p class="samp first">${plural(t.before_games, 'game')} before, ${plural(t.since_games, 'game')} since.</p>
@@ -784,6 +789,7 @@ function renderToday(d: DayData) {
   const advice = [...work.map((w) => ({ text: w.text, why: w.why })), ...moreTips.map((p) => ({ text: p.text, why: tipWhy(p.id, t, d.rules) }))];
   frame('Today', `
     <p class="muted small">${isToday ? '' : `No games from today are in the app yet. This is your latest day with games.<br>`}<b>${dayLabel(d.date)}</b> · games that ended ${hm(d.from)} to ${hm(d.to)}.</p>
+    ${d.set_aside ? `<p class="aside"><b>Day set aside.</b> These games are left out of Progress, Insights, Patterns and Endgames, and out of the days that later days are compared with. Their mistakes still become cards. No coach’s read is written for this day.</p>` : ''}
     ${d.tcs.length > 1 ? seg('d-tc', d.tcs.map((x) => [x.tc, `${cap(x.tc)} · ${x.games}`] as [string, string]), t.tc) : ''}
     <div class="fact key">
       <h4>${cap(t.tc)}: ${plural(t.games, 'game')}</h4>
@@ -886,6 +892,7 @@ function renderPatterns(p: PatternsData) {
   };
   frame('Patterns', `
     ${seg('pt-tc', p.tcs.map((x) => [x.tc, cap(x.tc)] as [string, string]), t.tc)}
+    ${asideHtml(p.set_aside)}
     <div class="fact key"><h4>Your most frequent blunders</h4>
       <ol class="next">${rows.slice(0, 3).map((r) => `<li><b>${esc(patternLabel(r.id))}</b> · ${r.x.toLocaleString()} (${share(r.x)})<br><span class="k">${esc(r.tip)}</span></li>`).join('')}</ol>
       <p class="samp">Of your ${t.blunders.toLocaleString()} deep-checked blunders in ${plural(t.games, 'game')}. ${t.none.toLocaleString()} fit none of the patterns below.</p>
@@ -976,6 +983,7 @@ function renderEndgames(e: EndgamesData) {
   const ready = ctx.train?.drillCount(endSel(order)) ?? 0, total = ctx.train?.drillTotal(endSel(order)) ?? 0;
   frame('Endgames', `
     ${seg('e-tc', e.tcs.map((x) => [x.tc, `${cap(x.tc)} · ${x.n}`] as [string, string]), t.tc)}
+    ${asideHtml(e.set_aside)}
     <p class="muted small">${plural(t.n, 'game')} of ${t.played.toLocaleString()} reached an endgame: ${e.rules.pieces} or fewer pieces left on the whole board, not counting kings and pawns.</p>
     <div class="fact"><h4>The short answer</h4>
       <p class="samp">How to read the numbers: points per 100 games (a win is 1, a draw half) above or below what Stockfish’s Win% said the positions were worth when the endgame started. About 0 is what equal players on equal clocks get; −10 means 10 points lost per 100 games.</p>

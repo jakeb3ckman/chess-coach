@@ -12,7 +12,7 @@ export interface ClockGroup extends Result { id: 'less' | 'same' | 'more'; lot: 
 export interface EndTc extends Block { tc: 'all' | 'bullet' | 'blitz' | 'rapid'; played: number; clock: ClockGroup[]; types: EndType[] }
 export interface EndgamesData {
   rules: { pieces: number; plies: number; min_games: number; min_moves: number; clock_ratio: number; examples_from: number };
-  tcs: EndTc[];
+  tcs: EndTc[]; set_aside?: { days: string[]; games: number };
 }
 
 /** Names, what is on the board, and a fixed general tip (shown only where the result is clearly poor). */

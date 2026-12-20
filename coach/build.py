@@ -234,17 +234,31 @@ def build_all(store: Store, settings: dict, app_out=None) -> dict:
     # Phase 3: the Openings and Insights screens, and leak cards (deck 'opening').
     tactic_epds = {chess.Board(c["fen"]).epd() for c in cards}
     analyzed = [g for g in store.iter_games() if store.has_analysis(g)]
+    # Days set aside: out of everything that describes my usual play; still on Today and still cards.
+    from .aside import days as aside_days, split as aside_split
+    aside, aside_note = aside_split(analyzed, settings)
+    for g in analyzed:
+        g["_aside"] = g["id"] in aside
+    usual = [g for g in analyzed if not g["_aside"]]
+    usual_mistakes = [m for m in mistakes if m["game_id"] not in aside]
     openings, leak_cards = build_openings(analyzed, store.data, settings, tactic_epds)
     loaded = load_games(store)
-    insights = build_insights(loaded, mistakes, settings)
+    usual_loaded = [g for g in loaded if g["id"] not in aside]
+    insights = build_insights(usual_loaded, usual_mistakes, settings)
     from .trends import build_progress
-    insights["progress"] = build_progress(loaded, mistakes, settings)
+    insights["progress"] = build_progress(usual_loaded, usual_mistakes, settings)
     from .day import build_day
-    insights["day"] = build_day(loaded, mistakes, settings)  # the Today screen
+    insights["day"] = build_day(loaded, mistakes, settings, aside_days(settings))  # the Today screen
     from .endgames import build_endgames
-    insights["endgames"] = build_endgames(((g, store.load_analysis(g)) for g in analyzed), mistakes)  # the Endgames screen
+    insights["endgames"] = build_endgames(((g, store.load_analysis(g)) for g in usual), usual_mistakes)  # the Endgames screen
     from .patterns import build_patterns, card_patterns
-    insights["patterns"] = build_patterns(analyzed, mistakes)  # the Patterns screen
+    insights["patterns"] = build_patterns(usual, usual_mistakes)  # the Patterns screen
+    if aside_note:
+        insights["set_aside"] = aside_note
+        for k in ("progress", "endgames", "patterns"):
+            if insights.get(k):
+                insights[k]["set_aside"] = aside_note
+        openings.get("progress", {})["set_aside"] = aside_note
     from .read import stored_read
     read = stored_read(store.data, insights["day"])  # AI-written, shown only with the facts it was written from
     if read:

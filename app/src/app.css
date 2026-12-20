@@ -302,3 +302,6 @@ details.sec > summary .sh { flex: none; color: var(--muted); font-weight: 400; f
 details.sec > .sb { padding: 0 8px 8px; }
 details.sec > .sb > .fact, details.sec > .sb .item { background: var(--bg); }
 details.sec > .sb > .fact:last-child { margin-bottom: 0; }
+
+/* 2.16.0: a day set aside */
+p.aside { border-left: 3px solid #f0a23b; background: var(--panel); border-radius: 6px; padding: 8px 10px; font-size: 14px; margin: 8px 0; }

@@ -17,3 +17,10 @@ test('patterns: lately is the two rates side by side, per 100 games', () => {
   assert.equal(lately(row('fork', 30), 28), 'No games in the last 28 days.');
   assert.equal(lately(row('fork', 6, { x: 6, n: 40 }, { x: 0, n: 0 }), 28), '15.0 per 100 games in the last 28 days.');
 });
+
+test('days set aside: one plain sentence, nothing when there are none', async () => {
+  const { asideText } = await import('../src/today.ts');
+  assert.equal(asideText({ days: ['2026-12-19'], games: 70 }), 'Left out: 70 games from Sat, Dec 19, set aside as not a normal day.');
+  assert.equal(asideText(null), '');
+  assert.equal(asideText({ days: [], games: 0 }), '');
+});

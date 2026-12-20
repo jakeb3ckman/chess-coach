@@ -5,7 +5,7 @@ import { rate, type Moment, type XN } from './today.ts';
 
 export interface PatternRow { id: string; x: number; tip: string; recent: XN; before: XN; queen?: number; moments: Moment[] }
 export interface PatternTc { tc: 'all' | 'bullet' | 'blitz' | 'rapid'; games: number; recent_games: number; blunders: number; none: number; rows: PatternRow[] }
-export interface PatternsData { rules: { recent_days: number; examples_from: number }; to: string; tcs: PatternTc[] }
+export interface PatternsData { rules: { recent_days: number; examples_from: number }; to: string; tcs: PatternTc[]; set_aside?: { days: string[]; games: number } }
 
 /** Short name, and the rule in one sentence. */
 export const PATTERNS: Record<string, { name: string; what: string }> = {

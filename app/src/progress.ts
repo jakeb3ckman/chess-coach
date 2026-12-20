@@ -17,7 +17,7 @@ export interface TcProgress {
 }
 export interface ProgressData {
   start: string; updated: string | null; games: number; games_since: number; games_7d: number;
-  min: { games: number; moves: number; events: number }; tcs: TcProgress[];
+  min: { games: number; moves: number; events: number }; tcs: TcProgress[]; set_aside?: { days: string[]; games: number };
 }
 
 export const VERDICT: Record<Verdict, string> = {

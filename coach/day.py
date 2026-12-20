@@ -121,8 +121,10 @@ def _moment(m: dict) -> dict:
     return out
 
 
-def build_day(games: list[dict], mistakes: list[dict], settings: dict) -> dict | None:
-    """`games`: insights.load_games records (analyzed games only), oldest first."""
+def build_day(games: list[dict], mistakes: list[dict], settings: dict, aside: frozenset[str] = frozenset()) -> dict | None:
+    """`games`: insights.load_games records (analyzed games only), oldest first.
+    `aside`: local dates set aside (coach/aside.py). Such a day is still shown, marked;
+    it is never among the days before that another day is compared with."""
     if not games:
         return None
     tz = ZoneInfo(settings["insights"]["timezone"])
@@ -142,6 +144,8 @@ def build_day(games: list[dict], mistakes: list[dict], settings: dict) -> dict |
             by_game[m["game_id"]].append(m)
     out = {"date": date.isoformat(), "compare_days": COMPARE_DAYS, "tcs": [],
            "rules": {**TIP_RULES, "pattern_min": PATTERN_MIN}, "from": None, "to": None}
+    if date.isoformat() in aside:
+        out["set_aside"] = True
     todays = [g for g in games if local(g) == date]
     out["from"] = int(min(g["end"] for g in todays).timestamp())
     out["to"] = int(max(g["end"] for g in todays).timestamp())
@@ -149,7 +153,7 @@ def build_day(games: list[dict], mistakes: list[dict], settings: dict) -> dict |
         day = [g for g in todays if g["tc"] == tc]
         if not day:
             continue
-        prev = [g for g in games if g["tc"] == tc and first_prev <= local(g) < date]
+        prev = [g for g in games if g["tc"] == tc and first_prev <= local(g) < date and local(g).isoformat() not in aside]
         res = Counter(g["result"] for g in day)
         exp = [g for g in day if g["expected"] is not None]
         ratings = []

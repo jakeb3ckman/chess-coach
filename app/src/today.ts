@@ -31,7 +31,14 @@ export interface DayRules {
   danger: { min_moves: number; ratio: number }; thrown: { min_lost_on_time: number };
   rushing: { min_blunders: number }; tilt: { min_run: number }; pattern_min?: number;
 }
-export interface DayData { date: string; compare_days: number; from: number; to: number; rules: DayRules; tcs: DayTc[]; read?: DayRead }
+export interface DayData { date: string; compare_days: number; from: number; to: number; rules: DayRules; tcs: DayTc[]; read?: DayRead; set_aside?: boolean }
+
+/** Days set aside (2.16.0): their games are left out of the numbers about your usual play. */
+export interface SetAside { days: string[]; games: number }
+export function asideText(a?: SetAside | null): string {
+  if (!a?.games) return '';
+  return `Left out: ${a.games.toLocaleString()} ${a.games === 1 ? 'game' : 'games'} from ${a.days.map(dayLabel).join(', ')}, set aside as not a normal day.`;
+}
 
 /** Fixed titles. `per`: shown per 100 moves, or as a share in percent. */
 export const DAY_ROWS: Record<string, { title: string; what: string; x: string; n: string }> = {

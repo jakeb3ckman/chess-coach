@@ -405,6 +405,13 @@ Sets of at most 10 cards with reviews first (6.1); the Progress screen (6.3). No
   - *Progress:* what is clearly better and clearly worse since the start (before → since), ratings, and trained positions in one line.
   - *Openings:* most played, highest and lowest score (openings with 30+ games; not rating-adjusted, not tested), the number of repeated errors, the three errors that cost the most in total, and a drill button.
 
+### Additions (2026-12-19, version 2.16.0): days set aside
+
+- **What it is.** `config/settings.toml` `[set_aside] days` lists local dates that were not played under normal conditions (`coach/aside.py`). Nothing is deleted or re-analyzed: taking a date off the list brings its games back at the next build.
+- **Left out of:** Insights (and its AI read), Progress, progress by opening, Patterns, Endgames, and the "28 days before" that any later day is compared with.
+- **Kept:** the games themselves, the Today screen for that day (marked "Day set aside", with no AI read), their mistakes as cards and in drills, opening scores and the move tree, ratings and performance ratings, and "trained positions back in your games".
+- **In the app:** each screen that leaves games out says how many and from which day.
+
 ## 9. Risks and unknowns
 
 - **Runner speed is assumed.** The time table could be off by 2×. Phase 1 measures it.
