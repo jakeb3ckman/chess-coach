@@ -1,17 +1,17 @@
 {
- "hash": "382a1ca0a899bbce",
+ "hash": "61115cb28a7a67c7",
  "date": "2026-12-20",
  "model": "claude-opus-5-5",
- "at": 1797780127,
- "summary": "A good day in bullet. You played 33 games, won 21 and lost 12, and your rating went from 354 to 420, ending at the day's high. You made fewer blunders than before (14.7 per 100 moves against 17.9), and you lost on time in 12% of winning games, down from 22%. Most of your losses still came from throwing away won positions, mostly in the middle of the game. In blitz you played 2 games, winning 1 and losing 1.",
+ "at": 1797781700,
+ "summary": "You played 41 bullet games, won 27 and lost 14, and your rating went from 354 to 453. You made 14.2 blunders per 100 moves, against 17.9 in the 28 days before. Of 23 games where you were winning, you won 14, and only 3 were lost on time. In your 2 blitz games you won 1 and lost 1.",
  "stands_out": [
-  "In bullet blunders 2, 5, 6 and 8, the piece you lost was already attacked before your move, and you moved something else.",
-  "Blunders 1 and 7 both ended with their queen taking your queen (on f5 and on f2), and both came with a winning position thrown away.",
-  "Your blunders were worst at moves 21-30 (35.7 per 100 moves) and 11-20 (28.9), and once your clock dropped below half (31.7 at 20-50% left)."
+  "In blunders 1 and 2 you had a chance to take their queen, which nothing defended (on g4 and on c2), and played something else. Blunder 1 also allowed a forced mate in 2.",
+  "In blunders 3, 6 and 8 your piece was already attacked before your move, and you moved something else. It was then taken.",
+  "Most bullet blunders came in moves 11-20 (28.7 per 100 moves) and 21-30 (29.7), against 7.3 in moves 1-10."
  ],
  "try_next": [
-  "Before each move, ask what of yours is attacked right now. In blunders 2, 5, 6 and 8 that piece was lost on the next move.",
-  "When you move your queen, check whether their queen can take it. That cost you blunders 1 and 7.",
-  "Look for free captures first. In blunder 1, Qxc2 took a queen that nothing defended, and you played Qf5 instead."
+  "Before each move, ask what their last move attacks. If one of your pieces is already attacked, deal with it first. This would have mattered in blunders 3, 6 and 8.",
+  "Before each move, look at every capture you have, starting with their queen. In blunders 1 and 2 their queen could be taken.",
+  "From move 11 to move 30, take a little extra time on each move. That is where most of your bullet blunders came today."
  ]
 }
