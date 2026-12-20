@@ -1,17 +1,17 @@
 {
- "hash": "e05aa7e46d517123",
+ "hash": "83b42f97df15660d",
  "date": "2026-12-20",
  "model": "claude-opus-5-5",
- "at": 1797795660,
- "summary": "You played 45 bullet games, won 28 and lost 17, and your rating went from 354 to 439. You made 14.4 blunders per 100 moves, against 17.9 in the 28 days before. You reached a winning position in 26 games and won 15 of them, losing 4 of those on time. Your biggest blunders all came from positions where you were clearly winning.",
+ "at": 1797807342,
+ "summary": "In bullet you played 48 games, won 28 and lost 20, and your rating went from 354 to 423, with a high of 454. You made 14.8 blunders per 100 moves, against 17.9 in the 28 days before. You reached a winning position in 29 games but won only 15 of them, and 5 of those were lost on time. In 4 blitz games you went 2 and 2.",
  "stands_out": [
-  "Blunders 1 and 2: you could take the queen, on g4 and on c2, which nothing defended. Instead, Nb4 allowed a forced mate in 2 and Qf5 let their queen take yours.",
-  "Blunders 3, 6 and 8: the piece you lost (bishop on g4, rook on c2, knight on d2) was already attacked before your move, and your move did not save it.",
-  "Most blunders came in moves 11-20 (28.6 per 100) and 21-30 (28.3), and with 20-50% of your clock left (30.0), against 11.0 with more than half left."
+  "Every big bullet blunder threw away a winning position. In blunders 1, 2, 3 and 4 you had a piece to take that nothing defended. Blunders 1 and 2 were their queen.",
+  "In blunders 4, 5 and 8 the piece you lost was already attacked before your move, and you moved something else.",
+  "Blunders 2, 3 and 4 came with under 7 seconds on your clock. Your blunder rate was 11.4 per 100 moves with more than half your clock left and 27.5 with 20-50% left."
  ],
  "try_next": [
-  "Before each move, look at what of theirs you can take, starting with the queen. In blunders 1 and 2 an undefended queen was there to take.",
-  "After each opponent move, check whether any of your pieces is attacked. If one is, deal with it before anything else, as in blunders 3, 6 and 8.",
-  "When you are winning, check what checks they have before you move. In blunder 1, Nb4 allowed Qxg6+ Kh8 Qg7#."
+  "Before each move, look first for any of their pieces you can take for free. That check would have caught blunders 1, 2, 3 and 4.",
+  "Before you move, ask if any of your pieces is already under attack. Your piece was already attacked in blunders 4, 5 and 8.",
+  "When you are winning, play a bit faster early so you are not left with a few seconds later. You lost 5 winning games on time, and blunders 2, 3 and 4 came very low on the clock."
  ]
 }
