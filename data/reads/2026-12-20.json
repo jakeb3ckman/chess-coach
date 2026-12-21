@@ -1,17 +1,17 @@
 {
- "hash": "5135048050da5099",
+ "hash": "1481f652b2816d8b",
  "date": "2026-12-20",
  "model": "claude-opus-5-5",
- "at": 1797818429,
- "summary": "A good bullet day: 49 games, 29 won and 20 lost, and your rating went from 354 to 431 after a high of 454. You blundered 14.8 times per 100 moves, against 17.9 in the 28 days before. What still cost you was finishing: you had 30 winning games and won 16 of them. In each of the 8 biggest bullet blunders you went from 90% or more to 9% or less. In blitz you played 4 games, 2 won and 2 lost.",
+ "at": 1797842873,
+ "summary": "You played 54 bullet games and won 29, lost 25. Your rating went from 354 up to a high of 454, then fell back to 391 by the end. You blundered less often than in the 28 days before, 15.1 per 100 moves against 17.9. What cost you most was not finishing won games: you won 16 of 32 winning games, 50% against 56% before, and the day ended with mostly losing sittings.",
  "stands_out": [
-  "In blunders 1 and 2, Stockfish's move took their queen, which nothing defended. In blunder 3 it took a knight nothing defended. In blunder 4 it took a rook nothing defended. All four were missed.",
-  "In blunders 4, 5 and 8, your piece was already attacked before your move, and it was then taken.",
-  "Blunders 2, 3 and 4 came with 6.7, 4.9 and 3.0 seconds left. Your blunder rate was 34.4 per 100 moves with 10-20% of your clock left, against 11.4 with more than half left."
+  "In blunders 1, 2, 3 and 4 you missed taking a piece that nothing defended: their queen in blunders 1 and 2, a knight in blunder 3, a rook in blunder 4. Blunders 5, 6 and 8 also missed a capture.",
+  "In blunders 4, 5 and 8 the piece you lost was already attacked before your move. In blunder 1, Nb4 allowed a mate in 2 from a winning game.",
+  "Blunders came most often with 10-20% of your clock left (34.9 per 100 moves), against 11.4 with more than half left. Blunders 2, 3 and 4 were played with 6.7, 4.9 and 3.0 seconds left."
  ],
  "try_next": [
-  "Before each move, ask one question: can I take something of theirs for free? Look hardest at their queen. You missed a free queen in blunders 1 and 2.",
-  "Before you move, check which of your pieces are already attacked. Blunders 4, 5 and 8 lost a piece that was under attack before the move.",
-  "Blunder 1 allowed a mate in 2 with Qxg6+, and blitz blunder 2 allowed a mate in 2 with Qh5+. When their queen can give check near your king, look at that check first."
+  "Before each move, look first at what you can take. In blunders 1 to 4 you missed taking a queen, a knight or a rook.",
+  "Before moving, check whether one of your pieces is already attacked. That was the case in blunders 4, 5 and 8, and the piece was lost.",
+  "Your last sittings went LWLL, LLL, W, LLL and LL. When a sitting starts with two or three losses, take a break before the next game."
  ]
 }
