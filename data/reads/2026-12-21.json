@@ -1,0 +1,17 @@
+{
+ "hash": "96af8cfe2d2bd0cd",
+ "date": "2026-12-21",
+ "model": "claude-opus-5-5",
+ "at": 1797877105,
+ "summary": "In bullet you won 4 of 11 games and lost 7. You made 21.1 blunders per 100 moves, against 17.5 in the 28 days before. What decided the day was winning games that got away: you reached 8 winning games but won only 3 of them, 38% against 55% before. Your one blitz game was a loss.",
+ "stands_out": [
+  "Most of your biggest blunders came from winning positions: blunder 8 at 98%, blunder 1 at 94%, blunder 2 at 91%, blunder 4 and blunder 5 at 89%.",
+  "Blunder 1 allowed mate in one, Qh8#, in a game where you stood at 94%. In blunder 2 their knight took your knight on b3. In blunder 3 their bishop took your rook on d6.",
+  "In blunder 8 you played Kxg7. Nxg4 was there instead, taking the queen on g4, which nothing defended."
+ ],
+ "try_next": [
+  "Before each move, look at what their pieces can take next and whether they have a check that ends the game. Blunders 1, 2 and 3 came right after a move like that.",
+  "When you are ahead, first scan for any of their pieces you can take for free, as with the queen on g4 in blunder 8.",
+  "After a loss, take a short break. You won 1 and lost 3 of the games played right after a loss, and one sitting went LLL."
+ ]
+}
