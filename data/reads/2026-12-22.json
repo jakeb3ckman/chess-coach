@@ -1,0 +1,17 @@
+{
+ "hash": "25df036e873b9edd",
+ "date": "2026-12-22",
+ "model": "claude-opus-5-5",
+ "at": 1797953051,
+ "summary": "You played 30 bullet games, won 17 and lost 13, and your rating went from 330 to 363. You blundered 16.1 times per 100 moves, against 17.6 in the 28 days before. What decided your losses was throwing away won positions: all eight of your biggest blunders came when you were winning. Of your 16 winning games you won 10, and 4 were lost on time.",
+ "stands_out": [
+  "In blunders 1, 3, 4 and 6 your piece was already attacked before your move, and you moved something else. They then took it.",
+  "In blunders 1, 2 and 3 Stockfish would have taken their queen or rook instead. In blunders 4, 6 and 7 Stockfish also had a capture of its own.",
+  "Blunder 5 allowed mate in one, Qxh2#, with 2.6 seconds on your clock. Your blunder rate was 9.1 per 100 moves in moves 1-10 and 26.4 or more after that."
+ ],
+ "try_next": [
+  "Before each move, ask whether any of your pieces is attacked right now. In blunders 1, 3, 4 and 6 the piece you lost was already under attack.",
+  "Before you move, look for any of their pieces you can take. In blunders 1, 2 and 3 their queen or rook was there to take.",
+  "When you are winning and low on time, check for checks against your king before moving. Blunder 5 allowed Qxh2#, and 4 of your 16 winning games were lost on time."
+ ]
+}
