@@ -1,17 +1,17 @@
 {
- "hash": "2c7789c8f6562fac",
+ "hash": "96e89a98975c667f",
  "date": "2026-12-21",
  "model": "claude-opus-5-5",
- "at": 1797900943,
- "summary": "In bullet you played 20 games, won 6 and lost 14, and your rating went from 391 to 336. You had a winning position in 13 games but won only 4 of them, 31% against 55% in the 28 days before. You lost on time in 5 of those 13 games. All eight of your biggest blunders came from positions where your win chance was 85% or higher. Your one blitz game was a loss.",
+ "at": 1797924819,
+ "summary": "A hard day of bullet. You played 35 games, won 13 and lost 22, and your rating went from 391 to 330. You had 25 winning games but won only 8 of them, which is 32% against 55% before, and 9 of them were lost on time. The blunders in won positions decided the day. Your one blitz game was a loss too.",
  "stands_out": [
-  "Missed free pieces: in blunders 2 and 3 (same game) you could take the bishop on c5, which nothing defended. In blunder 8 you could take the knight on f5, which nothing defended.",
-  "Pieces moved to squares where they got taken: your knight on b3 (blunder 5), rook on d6 (blunder 6) and rook on e4 (blunder 8). In blunder 4 you gave your queen for a pawn when Stockfish had mate in 2.",
-  "Blunder 1 allowed mate in one, Qh8#, at 94% win chance. Blunders per 100 moves were 10.7 in moves 1-10 and 29.0 in moves 11-20."
+  "Missed free captures: in blunders 1 and 8 you could take a queen that nothing defended. In blunders 4 and 6, from the same game, a bishop on c5 that nothing defended was there to take.",
+  "Big-piece accidents: in blunder 5 their knight took your queen on d3. In blunder 7, Qxe6+ gave a queen for a pawn when Be5+ was mate in 2. In blunder 2, Qd7 allowed mate in one: Qh8#.",
+  "Most blunders came in the middle of games. Your rate was 33.8 per 100 moves on moves 21-30 and 34.4 with 10-20% of your clock left."
  ],
  "try_next": [
-  "Before each move, look at every enemy piece and ask if you can take it for free. That was the missed chance in blunders 2, 3 and 8.",
-  "Before you move a piece, check if an enemy piece can take it on the new square. Your knight and rooks were taken that way in blunders 5, 6 and 8.",
-  "When you are winning, check for enemy checks first, as in blunder 1, then move quickly. You lost on time in 5 of 13 winning games."
+  "Before each move, look at what you can take. Ask if any of their pieces is not defended. Blunders 1, 4, 6 and 8 were captures of pieces that nothing defended.",
+  "Before you move your queen, check which enemy pieces can reach that square, as in blunder 5 with Qd3 and blunder 7 with Qxe6+.",
+  "When you are winning, play quicker, simpler moves. You lost 9 winning games on time, 36% against 21% before."
  ]
 }
