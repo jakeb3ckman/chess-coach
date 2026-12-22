@@ -1,0 +1,1 @@
+{"format":1,"epd":"rnbqkbnr/ppp1pp1p/3p2p1/8/2PPP3/8/PP3PPP/RNBQKBNR b KQkq -","move":"a7a6","engine":{"name":"Stockfish 19","threads":1,"hash_mb":16,"nodes":5000000},"score":88,"depth":30,"pv":"a7a6 b1c3","secs":5.35}
