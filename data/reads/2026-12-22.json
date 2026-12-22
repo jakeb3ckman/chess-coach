@@ -1,17 +1,17 @@
 {
- "hash": "ec142b18bf51f062",
+ "hash": "e3f3db840d31e84a",
  "date": "2026-12-22",
  "model": "claude-opus-5-5",
- "at": 1797958316,
- "summary": "You played 31 bullet games, won 17 and lost 14, and your rating went from 330 to 355, with a high of 371. Your blunder rate was 17.0 per 100 moves, close to 17.6 before. What decided the day was keeping wins. You had a winning game 16 times and won 10, and 4 of those were lost on time. All eight of your biggest blunders came from winning positions.",
+ "at": 1797972982,
+ "summary": "You played 32 bullet games, won 18 and lost 14, and your rating went from 330 to 363. In the 17 games where you had a winning position you won 11, which is 65% against 54% in the 28 days before. Your blunder rate was 16.7 per 100 moves against 17.6 before. Your biggest losses came from won positions: all eight of the biggest blunders were in games where you were winning.",
  "stands_out": [
-  "In blunders 1, 3, 4 and 6, the piece you lost was already attacked before your move. You played something else, and it was taken right after.",
-  "In blunders 1, 2 and 3, you could have taken a queen or rook that nothing defended. You missed a free piece each time.",
-  "Blunders 5 and 8 both came in game 3, with 2.6 and 6.1 seconds left. Blunder 5 allowed mate in one: Qxh2#."
+  "In blunders 1, 3, 4 and 6 your piece was already attacked before your move, and it was taken next: your queen on b5, rook on a8, knight on d5 and queen on d8.",
+  "In blunders 1, 2 and 3 Stockfish's move took a piece that nothing defended: the queen on g5, the queen on h4 and the rook on e8. In blunders 4 and 6 it took the queen.",
+  "Your blunder rate was 11.5 per 100 moves with more than half your clock left, but 33.3 at 20-50% and 38.1 at 10-20%. In game 3 you had 2.6 seconds at blunder 5, which allowed mate in one: Qxh2#."
  ],
  "try_next": [
-  "Before each move, ask if any of your pieces is already attacked. In blunders 1, 3, 4 and 6 you missed this and lost the piece.",
-  "Before each move, also look at what you can take. In blunders 1, 2 and 3, a free queen or rook was there for you.",
-  "Your blunders jump from 11.6 per 100 moves with more than half your clock left to 33.3 and 38.1 below that. When you are ahead and the clock drops, slow down for that one quick check."
+  "Before each move, check whether one of your pieces is already attacked. In blunders 1, 3, 4 and 6 that piece was taken right after your move.",
+  "Before you move, look at every capture you can make, starting with their queen. In blunders 1, 2, 4 and 6 Stockfish's move took the queen.",
+  "When you are winning, look for checks against your king before you move. Blunder 5 allowed mate in one with Qxh2#."
  ]
 }
