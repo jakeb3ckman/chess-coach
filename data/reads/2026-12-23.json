@@ -1,0 +1,17 @@
+{
+ "hash": "c1311c435ca37bbd",
+ "date": "2026-12-23",
+ "model": "claude-opus-5-5",
+ "at": 1798038321,
+ "summary": "You played 14 bullet games, won 4 and lost 10, and your rating went from 402 to 353. You had a winning position in 13 games but won only 4 of them, which is 31% compared with 55% before. Six of those winning games were lost on time, which is 46% compared with 23% before. Your blunder rate was 15.1 per 100 moves, lower than 17.5 before, so throwing away won games and the clock decided the day.",
+ "stands_out": [
+  "Your queen was lost in blunders 1, 2, 3 and 5. In blunders 1 and 5 you moved it to a square where their queen took it.",
+  "In blunders 2 and 3 you captured with your queen and it was taken back. That gave a queen for a pawn and a queen for a knight.",
+  "In blunders 1, 3 and 8 you missed a capture of something nothing defended: the knight on d2, the pawn on e4 and the knight on c3."
+ ],
+ "try_next": [
+  "Before any queen move, look at the square it lands on and ask if one of their pieces can take it there.",
+  "Before you capture with your queen, check whether the piece you take is protected. If it can be taken back, look for another move.",
+  "When you are winning, keep moving quickly. Six of your 13 winning games were lost on time, and you blundered most at 10-20% of your clock."
+ ]
+}
