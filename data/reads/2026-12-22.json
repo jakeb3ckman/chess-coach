@@ -1,17 +1,17 @@
 {
- "hash": "e3f3db840d31e84a",
+ "hash": "5ecb75ffbcd06096",
  "date": "2026-12-22",
  "model": "claude-opus-5-5",
- "at": 1797972982,
- "summary": "You played 32 bullet games, won 18 and lost 14, and your rating went from 330 to 363. In the 17 games where you had a winning position you won 11, which is 65% against 54% in the 28 days before. Your blunder rate was 16.7 per 100 moves against 17.6 before. Your biggest losses came from won positions: all eight of the biggest blunders were in games where you were winning.",
+ "at": 1797988696,
+ "summary": "You played 36 bullet games and went 21 won, 14 lost, 1 drawn, taking your rating from 330 to 386, which was also your high for the day. You converted 70% of your winning games, up from 54% in the 28 days before. Your blunder rate was about the same as before, at 17.5 per 100 moves against 17.6. What cost you most was blunders in positions you were winning.",
  "stands_out": [
-  "In blunders 1, 3, 4 and 6 your piece was already attacked before your move, and it was taken next: your queen on b5, rook on a8, knight on d5 and queen on d8.",
-  "In blunders 1, 2 and 3 Stockfish's move took a piece that nothing defended: the queen on g5, the queen on h4 and the rook on e8. In blunders 4 and 6 it took the queen.",
-  "Your blunder rate was 11.5 per 100 moves with more than half your clock left, but 33.3 at 20-50% and 38.1 at 10-20%. In game 3 you had 2.6 seconds at blunder 5, which allowed mate in one: Qxh2#."
+  "All 8 of your biggest blunders came in games you were winning, and each one swung the game to the other side.",
+  "In blunders 1, 3, 4 and 7, your piece was already attacked before your move, and your move left it to be taken.",
+  "In blunders 1 and 2 you could have taken a queen that nothing defended. In blunder 3 you could have taken a rook that nothing defended."
  ],
  "try_next": [
-  "Before each move, check whether one of your pieces is already attacked. In blunders 1, 3, 4 and 6 that piece was taken right after your move.",
-  "Before you move, look at every capture you can make, starting with their queen. In blunders 1, 2, 4 and 6 Stockfish's move took the queen.",
-  "When you are winning, look for checks against your king before you move. Blunder 5 allowed mate in one with Qxh2#."
+  "Before each move, ask which of your pieces is attacked right now. Blunders 1, 3, 4 and 7 all came from missing that.",
+  "Before you move, look at what you can capture. In blunders 1, 2, 3, 4 and 7 the best move took one of their pieces.",
+  "Check what each of your moves lets them do to your king. In blunder 5, your move allowed mate in one."
  ]
 }
