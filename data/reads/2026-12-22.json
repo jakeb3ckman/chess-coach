@@ -1,17 +1,17 @@
 {
- "hash": "5ecb75ffbcd06096",
+ "hash": "c25690063d2cd158",
  "date": "2026-12-22",
  "model": "claude-opus-5-5",
- "at": 1797988696,
- "summary": "You played 36 bullet games and went 21 won, 14 lost, 1 drawn, taking your rating from 330 to 386, which was also your high for the day. You converted 70% of your winning games, up from 54% in the 28 days before. Your blunder rate was about the same as before, at 17.5 per 100 moves against 17.6. What cost you most was blunders in positions you were winning.",
+ "at": 1798010930,
+ "summary": "A good day in bullet: you played 42 games, won 25, lost 16 and drew 1, and your rating went from 330 to 402. You won 16 of the 23 games where you had a winning position. That is 70 percent, against 54 percent in the 28 days before. Your biggest blunders all came from winning positions, mostly by missing a capture or leaving a piece that was already attacked.",
  "stands_out": [
-  "All 8 of your biggest blunders came in games you were winning, and each one swung the game to the other side.",
-  "In blunders 1, 3, 4 and 7, your piece was already attacked before your move, and your move left it to be taken.",
-  "In blunders 1 and 2 you could have taken a queen that nothing defended. In blunder 3 you could have taken a rook that nothing defended."
+  "In blunders 1, 3, 4 and 7, the piece you lost was already attacked before your move: your queen on b5, your rook on a8, your knight on d5 and your queen on d8.",
+  "Most big blunders skipped a capture. In blunders 1 and 2 you could take a queen that nothing defended (Qxg5, Qxh4). In blunder 3 it was a rook on e8 that nothing defended.",
+  "Blunders 5 and 6 allowed mate: Qxh2# in blunder 5 and Bxf7+ Kd7 Qe6# in blunder 6. In blitz you missed Ra1#, a mate in one."
  ],
  "try_next": [
-  "Before each move, ask which of your pieces is attacked right now. Blunders 1, 3, 4 and 7 all came from missing that.",
-  "Before you move, look at what you can capture. In blunders 1, 2, 3, 4 and 7 the best move took one of their pieces.",
-  "Check what each of your moves lets them do to your king. In blunder 5, your move allowed mate in one."
+  "Before each move, ask what of yours is attacked right now. Blunders 1, 3, 4 and 7 lost pieces that were already under attack.",
+  "Before moving, look at every capture you have. You missed Qxg5, Qxh4, Rxe8, Nxf6 and Qxd2+ in winning positions.",
+  "Check their checks against your king, mainly after move 10. You made 10.0 blunders per 100 moves in moves 1-10 and 34.1 in moves 21-30."
  ]
 }
