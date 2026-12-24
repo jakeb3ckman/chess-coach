@@ -1,17 +1,17 @@
 {
- "hash": "91cb6b5083704f10",
+ "hash": "b1d3279c8f7c4943",
  "date": "2026-12-23",
  "model": "claude-opus-5-5",
- "at": 1798058256,
- "summary": "You played 16 bullet games and won 4, lost 12, and your rating went from 402 to 337. You reached a winning game 15 times but won only 4 of them, compared with 55% before. 7 of those winning games were lost on time, which is 47% against 23% before. Your blunder rate was 15.4 per 100 moves, a bit lower than 17.5 before, so the clock and a few queen losses decided the day.",
+ "at": 1798073735,
+ "summary": "You played 21 bullet games, won 7 and lost 14, and your rating went from 402 to 345. You reached a winning position in 19 games but won only 6 of them (32%, against 55% before), and 8 of those were lost on time. Your blunder rate was about the same as before (17.4 per 100 moves against 17.5). What decided the day was big blunders from winning positions, mostly with the queen.",
  "stands_out": [
-  "Your queen was lost in blunders 1, 5 and 6: their queen took your queen on e6 twice (blunders 1 and 5, both at move 24) and on g4 once (blunder 6).",
-  "In blunders 2 and 3 you took with your queen and it was taken back. That gave a queen for a pawn on g7 and a queen for a knight on d4.",
-  "Your blunders came most at moves 11-20 (27.8 per 100 moves) and 21-30 (31.8), and most with 10-20% of your clock left (50.0 per 100 moves)."
+  "In blunders 2, 7 and 8 you moved your queen to a square where their queen took it. Your queen was moved into a capture 6 times today.",
+  "In blunders 3, 4 and 5 you took with your queen and it was taken back. That gave a queen for a rook, a pawn and a knight.",
+  "Blunders 2, 3 and 5 each skipped a capture of a piece or pawn that nothing defended. In blunder 1 you missed a mate in 2 (Qc6+ Rd7 Qxd7#)."
  ],
  "try_next": [
-  "Before every queen move, look at the square it lands on and ask whether their queen or any piece can take it there.",
-  "Before you capture with your queen, check what can take back on that square. If something can, look for another move.",
-  "When you are winning, move faster and keep it simple. 7 of your winning games were lost on time today."
+  "Before every queen move, look at the square and ask if any of their pieces can take your queen there.",
+  "Before you capture with your queen, check what defends the piece you take. If it can be taken back, look for another move.",
+  "When you are winning, look at checks and captures first. Your blunders went from 10.8 per 100 moves with over half your clock left to 45.5 with 10-20% left, so play simple moves early to keep time."
  ]
 }
