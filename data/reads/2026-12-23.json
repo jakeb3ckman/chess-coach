@@ -1,17 +1,17 @@
 {
- "hash": "b1d3279c8f7c4943",
+ "hash": "a8af1f27097b3a96",
  "date": "2026-12-23",
  "model": "claude-opus-5-5",
- "at": 1798073735,
- "summary": "You played 21 bullet games, won 7 and lost 14, and your rating went from 402 to 345. You reached a winning position in 19 games but won only 6 of them (32%, against 55% before), and 8 of those were lost on time. Your blunder rate was about the same as before (17.4 per 100 moves against 17.5). What decided the day was big blunders from winning positions, mostly with the queen.",
+ "at": 1798096934,
+ "summary": "You played 32 bullet games, won 13 and lost 19, and your rating went from 402 to 352. Being ahead was not the problem: you reached 27 winning games but won only 11 of them. Losing on time was a big part of it, with 11 winning games lost on time, 41% against 23% in the 28 days before. Your biggest blunders also came from winning spots, often with the queen.",
  "stands_out": [
-  "In blunders 2, 7 and 8 you moved your queen to a square where their queen took it. Your queen was moved into a capture 6 times today.",
-  "In blunders 3, 4 and 5 you took with your queen and it was taken back. That gave a queen for a rook, a pawn and a knight.",
-  "Blunders 2, 3 and 5 each skipped a capture of a piece or pawn that nothing defended. In blunder 1 you missed a mate in 2 (Qc6+ Rd7 Qxd7#)."
+  "Your queen was lost in six of the eight biggest blunders. In blunders 2, 7 and 8 you put your queen where their queen took it.",
+  "In blunders 3, 4 and 5 your queen took something and was taken back, giving a queen for a rook, a pawn and a knight.",
+  "In blunders 2, 3 and 5 Stockfish would have taken a piece that nothing defended. In blunder 1 you missed a mate in 2 that started with Qc6+."
  ],
  "try_next": [
-  "Before every queen move, look at the square and ask if any of their pieces can take your queen there.",
-  "Before you capture with your queen, check what defends the piece you take. If it can be taken back, look for another move.",
-  "When you are winning, look at checks and captures first. Your blunders went from 10.8 per 100 moves with over half your clock left to 45.5 with 10-20% left, so play simple moves early to keep time."
+  "Before any queen move or queen capture, check whether their queen, king or any other piece can take it on that square.",
+  "When you are clearly ahead, play simple, quick moves. You blundered 12.0 times per 100 moves with more than half your clock, and 46.2 with 10-20% left.",
+  "When you are ahead, look for checks first, as in blunder 1 where Qc6+ led to mate."
  ]
 }
