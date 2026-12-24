@@ -1,0 +1,17 @@
+{
+ "hash": "e13f329eece5d2da",
+ "date": "2026-12-24",
+ "model": "claude-opus-5-5",
+ "at": 1798124475,
+ "summary": "You played 15 bullet games and went 8 won, 7 lost, with your rating going from 352 to 356. You had 10 winning games but won only 4 of them, and lost 5 of those on time. That is 50 percent lost on time, against 24 percent in the 28 days before. Your blunders came mostly in moves 11-20 and 21-30, and when you had 20-50% or 10-20% of your clock left.",
+ "stands_out": [
+  "In blunders 1 and 3, the piece that was taken was already attacked before your move: your queen on d1 in blunder 1, your bishop on g7 in blunder 3.",
+  "In blunders 4 and 5 (both game 3), you missed taking a knight that nothing defended: on b5 and on d4.",
+  "Game 5 had two thrown wins: blunder 1 at 94 percent with 54.7 seconds left, and blunder 2 at 93 percent with 5.3 seconds left, where their king took your rook on d2."
+ ],
+ "try_next": [
+  "Before each move, check whether any of your pieces is already attacked, especially your queen. Blunders 1 and 3 came from missing that.",
+  "Before each move, look for any of their pieces that nothing defends and can be taken. Blunders 4 and 5 missed that.",
+  "When you are winning, move faster and keep it simple. You lost 5 of your 10 winning games on time today."
+ ]
+}
