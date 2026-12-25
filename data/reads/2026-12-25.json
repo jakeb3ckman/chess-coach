@@ -1,0 +1,17 @@
+{
+ "hash": "b7478f99dd31293c",
+ "date": "2026-12-25",
+ "model": "claude-opus-5-5",
+ "at": 1798184371,
+ "summary": "You played 8 bullet games, won 2 and lost 6, and your rating went from 371 to 341. You had a winning position in 6 games but won only 2 of them, 33% against 53% in the 28 days before. Three of those winning games were lost on time. After two early wins, the day ended with 5 losses in a row.",
+ "stands_out": [
+  "In blunders 1, 2, 3, 4, 6 and 7, you missed a capture that would have won material. In blunders 2 and 3, the piece you could take was defended by nothing.",
+  "In blunders 1, 3, 4, 5 and 8, you moved a piece to a square where their next move took it.",
+  "Blunders 2, 3, 4 and 5 all came on move 19 or 20. Your blunder rate for moves 11-20 was 27.8 per 100 moves, against 6.6 for moves 1-10."
+ ],
+ "try_next": [
+  "Before each move, ask whether you can take something of theirs. Six of your biggest misses were captures you could have made.",
+  "Before you put a piece on a square, check whether one of their pieces can take it there. That happened in blunders 1, 3, 4, 5 and 8.",
+  "You won 1 and lost 4 of the games right after a loss. After two losses in a row, take a short break before the next game."
+ ]
+}
