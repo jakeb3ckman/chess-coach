@@ -1,17 +1,17 @@
 {
- "hash": "584e68469fd4f851",
+ "hash": "aca1d68c33c0a4dd",
  "date": "2026-12-24",
  "model": "claude-opus-5-5",
- "at": 1798130113,
- "summary": "You played 18 bullet games and won 10, lost 8, moving from 352 to 364. You had 13 winning games but won only 6 of them, and 5 of those 13 were lost on time. Most blunders came after move 10 and once your clock was below half. The day was decided by pieces left where they could be taken and by free pieces you did not take.",
+ "at": 1798159866,
+ "summary": "You played 20 bullet games and went 11 won, 9 lost, moving from 352 to 363. You got winning positions in 15 games but won only 7 of them, and 5 of those were lost on time. The biggest swings came late in games and with little clock left. You made 7.1 blunders per 100 moves in moves 1-10, and 100.0 from move 31 on.",
  "stands_out": [
-  "Blunders 1 and 3: the piece that was lost was already attacked before your move. In blunder 1 it was your queen, at move 7.",
-  "Blunders 4 and 5, both in game 3: a knight that nothing defended was there to take, and you played something else.",
-  "Game 5 had two big blunders, blunder 1 and blunder 2. Both threw away a win. Blunder 2 came with 5.3 seconds on your clock."
+  "Blunders 1 and 2 came in game 4 with 2.3 and 1.3 seconds left. Each time your rook on f3 was already attacked, and you had a mate in 1 with Rf1#. A 98 win percent dropped to 2.",
+  "Blunders 3 and 5 also left a piece that was already attacked. In blunder 3 it was your queen, and you could have taken their queen on d8 with Qxd8+.",
+  "Blunders 6 and 7 in game 1 missed a free knight: Bxb5+ and Qxd4 each took a knight that nothing defended."
  ],
  "try_next": [
-  "Before each move, check whether any of your pieces is already attacked, especially your queen. Blunders 1 and 3 started that way.",
-  "Before each move, look at what your opponent just left where you can take it. Blunders 4 and 5 missed a knight that nothing defended.",
-  "When you are winning, move faster and keep it simple. You lost 5 of your 13 winning games on time."
+  "When you are winning and the clock is low, look first for a check that could be mate before moving your king, as Rf1# was in blunders 1 and 2.",
+  "Before each move, ask what of yours is already attacked. Your rook, queen and bishop were left that way in blunders 1, 2, 3 and 5.",
+  "After a loss you won 1 and lost 3. Take a short break after a loss before the next game."
  ]
 }
