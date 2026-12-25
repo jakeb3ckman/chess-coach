@@ -1,17 +1,17 @@
 {
- "hash": "63b54db67a283a79",
+ "hash": "f54732fc5da28647",
  "date": "2026-12-25",
  "model": "claude-opus-5-5",
- "at": 1798212101,
- "summary": "You played 73 bullet games and finished with 35 wins, 37 losses and 1 draw, going from 371 to 358 after a low of 280 and a high of 406. You blundered 15.7 times per 100 moves, down from 17.3 in the 28 days before. You reached 48 winning games but won only 27 of them, and lost 9 of them on time. All eight of your biggest blunders came in positions where you were winning.",
+ "at": 1798216789,
+ "summary": "You played 82 bullet games and finished even: 40 won, 40 lost, 2 drawn. Your rating went from 371 down to 280 and up to 406, then ended back at 371. You had fewer blunders per 100 moves than before (15.4 against 17.3) and lost fewer winning games on time (19% against 25%). But all eight of your biggest blunders came from positions where you were winning, and each one threw that win away.",
  "stands_out": [
-  "In blunders 1, 2, 3, 6, 7 and 8, the better move was to take their queen. In blunders 6 and 7, nothing defended that queen.",
-  "Blunders 1, 2, 3 and 7 were king moves (Ke1, Kf2, Kg3, Kf7). Blunder 3 allowed mate in one with Qxg2#, and blunder 1 allowed a forced mate in 2.",
-  "Your blunder rate rose as your clock ran down, from 13.2 per 100 moves with over half your time left to 36.7 with under 10%. Blunders 1 and 6 came with under 2 seconds left."
+  "In blunders 1, 2, 3, 7 and 8 you missed a chance to take their queen. In blunders 7 and 8, nothing defended that queen.",
+  "Blunders 1, 2, 3 and 8 were king moves (Ke1, Kf2, Kg3, Kf7). Blunders 1 and 3 allowed mate. Blunders 2 and 3 came one after the other in game 3.",
+  "Your blunder rate climbed as your clock ran down, from 12.8 per 100 moves with more than half your time left to 34.4 with under 10%. After a loss you won 15 games and lost 20."
  ],
  "try_next": [
-  "Before each move, check whether you can take their queen. In six of your eight biggest blunders, that capture was there and you missed it.",
-  "Before you move your king, look at every check your opponent could give next. Blunders 1 and 3 were king moves that allowed mate.",
-  "After a loss you won 14 and lost 20, and one sitting had a run of 7 losses. After two losses in a row, take a short break before the next game."
+  "Before every move, ask one question: can I take their queen? That would have caught blunders 1, 2, 3, 7 and 8.",
+  "Before you move your king, look at what their queen can take or check next. Blunders 1 and 3 allowed mate, and blunder 8 allowed Qd5+.",
+  "After two losses in a row, take a short break. Your longest losing run in one sitting was 7 games."
  ]
 }
