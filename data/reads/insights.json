@@ -1,81 +1,81 @@
 {
- "hash": "b31c7a1711a3de20",
+ "hash": "92728e8bc5a6fc2a",
  "model": "claude-opus-5-5",
- "at": 1798124475,
+ "at": 1798212101,
  "read": {
-  "summary": "Across 3852 games, your serious mistakes cluster after the opening: blunders (moves that throw away a lot) rise from 11.9 per 100 moves in moves 1–10 to 30.4 in moves 21–30. Many of those blunders came in positions that were not hard. You often get winning positions but do not finish them: you reached a winning position in 2,254 games and did not win 890. When an opponent made a serious mistake, your next move gave back at least a big part of the advantage 6,060 times.",
+  "summary": "Across 3932 games, your serious mistakes (blunders, moves that throw away a lot) are most common in the middle of the game: 30.4 per 100 moves in moves 21–30, against 11.8 in moves 1–10. You reached a winning position in 2,308 games but did not win 914 of them. When your opponent made a serious mistake, your next move gave back a large part of the advantage 48.4% of the time. Most of your blunders came in positions where at least two moves were fine.",
   "stands_out": [
    {
-    "insight": "several",
-    "text": "9,216 of your blunders (72%) came in positions where at least two moves were fine. In 2,220 of them, your move left a piece that could be taken. These were not hard positions."
+    "insight": "thrown",
+    "text": "Of the 2,308 games where you were clearly winning, you did not win 914. In 263 of them you lost on time while still winning, and in 342 you made a serious mistake and then lost on time."
    },
    {
-    "insight": "thrown",
-    "text": "You did not win 890 of the 2,254 games where you were clearly winning. 253 of those were lost on time while still winning. Of the 602 that slipped below even, 339 did so by move 20."
+    "insight": "several",
+    "text": "72% of your blunders came in positions where at least two moves were fine. In 2,266 of those, the move left a piece that could simply be taken."
    },
    {
     "insight": "gifts",
-    "text": "When your opponent made a serious mistake, your next move kept the advantage 5,754 times and gave back a large part of it 6,060 times."
+    "text": "Your opponents made 12,765 serious mistakes when you were not already winning. Your next move kept the advantage 46.0% of the time and gave back a lot 48.4% of the time."
    },
    {
-    "insight": "tc",
-    "text": "Rapid is not cleaner than bullet for you. In positions still in the balance you make 20.1 blunders per 100 moves in rapid and 17.9 in bullet."
+    "insight": "danger",
+    "text": "Your blunders are rare early, at 11.8 per 100 moves in moves 1–10. They rise to 29.3 in moves 11–20 and 30.4 in moves 21–30, when the position is still undecided."
    }
   ],
   "try_next": [
    {
     "insight": "several",
-    "text": "Before each move, check what the piece you are moving leaves undefended and whether it can be taken."
+    "text": "Before each move, check what the piece you move leaves undefended, and whether it can be taken where it lands."
    },
    {
     "insight": "gifts",
-    "text": "When your opponent's move surprises you, first ask what it leaves undefended or what it allows, before you reply."
+    "text": "When your opponent's move surprises you, stop and ask first what it leaves undefended or what it allows you to do."
    },
    {
     "insight": "thrown",
-    "text": "When you are winning, trade pieces, keep your king safe, and watch the clock. A won position still has to be finished in time."
+    "text": "When you are clearly winning, trade pieces, keep your king safe and watch the clock. A won position still has to be finished in time."
    }
   ]
  },
  "facts": {
-  "games": 3852,
+  "games": 3932,
   "insights": [
    {
     "id": "danger",
     "title": "Danger zone: where games turn",
-    "what_was_found": "Blunders per 100 moves, in positions still in the balance: moves 1–10: 11.9, moves 11–20: 29.4, moves 21–30: 30.4, moves 31–40: 24.2, moves 41+: 16.1.",
-    "based_on": "53,237 moves in undecided positions",
-    "how_it_was_counted": "Moves 21-30 vs moves 1-10: +18.5 per 100 moves (95% interval +17.1 to +20.1, resampling whole games).",
+    "what_was_found": "Blunders per 100 moves, in positions still in the balance: moves 1–10: 11.8, moves 11–20: 29.3, moves 21–30: 30.4, moves 31–40: 24.3, moves 41+: 16.1.",
+    "based_on": "54,299 moves in undecided positions",
+    "how_it_was_counted": "Moves 21-30 vs moves 1-10: +18.6 per 100 moves (95% interval +16.9 to +20.1, resampling whole games).",
     "general_tip": "Your games most often turn just after the opening. When development is done, slow down and check every capture and check before you move."
    },
    {
     "id": "gifts",
     "title": "Missed gifts",
-    "what_was_found": "Opponents blundered (one move losing at least 15 Win%) 12,523 times in 3,467 games when you weren't already winning. Your next move kept the advantage 5,754 times (45.9%: lost under 5 Win%), gave back part of it 709 times (5.7%: 5-10 Win%) and gave back at least 10 Win% 6,060 times (48.4%).",
-    "based_on": "12,523 opponent blunders",
+    "what_was_found": "Opponents blundered (one move losing at least 15 Win%) 12,765 times in 3,541 games when you weren't already winning. Your next move kept the advantage 5,872 times (46.0%: lost under 5 Win%), gave back part of it 720 times (5.6%: 5-10 Win%) and gave back at least 10 Win% 6,173 times (48.4%).",
+    "based_on": "12,765 opponent blunders",
     "how_it_was_counted": "Opponents' moves are judged by pass 1 only (200k nodes); their moves never get a deep check, so single cases can be pass-1 noise.",
     "general_tip": "When your opponent's move surprises you, first ask what it leaves undefended or allows."
    },
    {
     "id": "thrown",
     "title": "Thrown wins",
-    "what_was_found": "You reached a winning position (Win% at least 90, about +6 pawns) in 2,254 games and didn't win 890 (39%): bullet 463/1071, blitz 241/629, rapid 186/554. 253 lost on time while still winning, 330 blundered below 50% and then lost on time, 244 lost on the board, 63 drawn. Of the 602 that fell below 50%, 339 did so by move 20.",
-    "based_on": "2,254 games",
+    "what_was_found": "You reached a winning position (Win% at least 90, about +6 pawns) in 2,308 games and didn't win 914 (40%): bullet 487/1125, blitz 241/629, rapid 186/554. 263 lost on time while still winning, 342 blundered below 50% and then lost on time, 246 lost on the board, 63 drawn. Of the 616 that fell below 50%, 351 did so by move 20.",
+    "based_on": "2,308 games",
     "general_tip": "When you're winning, trade pieces, keep your king safe, and watch the clock: a won position still has to be finished in time."
    },
    {
     "id": "several",
     "title": "Blunders where several moves were fine",
-    "what_was_found": "9,216 of your 12,729 deep-checked blunders (72%) came in positions where at least two moves were fine (second-best within 15 Win% of the best, so they never became cards). In those, the engine's reply line won 3+ points of material 2,760 times (30%), 2,220 left a piece to be taken, and 248 allowed a forced mate.",
-    "based_on": "9,216 blunders",
+    "what_was_found": "9,370 of your 12,960 deep-checked blunders (72%) came in positions where at least two moves were fine (second-best within 15 Win% of the best, so they never became cards). In those, the engine's reply line won 3+ points of material 2,809 times (30%), 2,266 left a piece to be taken, and 250 allowed a forced mate.",
+    "based_on": "9,370 blunders",
     "general_tip": "Most blunders here weren't hard positions. Before each move, check what the moved piece leaves undefended and whether it can be taken."
    },
    {
     "id": "tc",
     "title": "Time controls side by side",
-    "what_was_found": "Per 100 moves in positions still in the balance: bullet: inaccuracies 11.8, mistakes 6.1, blunders 17.9; blitz: inaccuracies 11.8, mistakes 5.8, blunders 18.0; rapid: inaccuracies 13.2, mistakes 6.7, blunders 20.1. Rapid is not cleaner than bullet.",
-    "based_on": "bullet 26,074 moves, blitz 14,147 moves, rapid 13,016 moves",
-    "how_it_was_counted": "Rapid minus bullet blunders: +2.3 per 100 moves (95% interval +1.4 to +3.1, resampling whole games).",
+    "what_was_found": "Per 100 moves in positions still in the balance: bullet: inaccuracies 11.7, mistakes 6.1, blunders 17.8; blitz: inaccuracies 11.8, mistakes 5.8, blunders 18.0; rapid: inaccuracies 13.2, mistakes 6.7, blunders 20.1. Rapid is not cleaner than bullet.",
+    "based_on": "bullet 27,136 moves, blitz 14,147 moves, rapid 13,016 moves",
+    "how_it_was_counted": "Rapid minus bullet blunders: +2.4 per 100 moves (95% interval +1.5 to +3.2, resampling whole games).",
     "general_tip": "In rapid you have time for a blunder check on every move: what does my move leave undefended, and what are their checks and captures?"
    },
    {
@@ -84,7 +84,7 @@
     "what_was_found": "Average time per move as a share of the starting clock (number of moves in brackets). Clear differences: more time per move in games lost on time in bullet moves 1–10 and 11–20; blitz moves 1–10 and 11–20; less in blitz moves 21–30. By move 20, games lost on time had used about this much more clock: bullet 7% of the starting clock (4 s in 1+0) and blitz 10% of the starting clock (29 s in 5+0).",
     "tables": [
      {
-      "title": "Bullet: 185 lost on time while winning, 608 converted · 1% = 0.6 s in 1+0",
+      "title": "Bullet: 195 lost on time while winning, 638 converted · 1% = 0.6 s in 1+0",
       "head": [
        "Moves",
        "Lost on time",
@@ -94,32 +94,32 @@
       "rows": [
        [
         "1–10",
-        "3.84% (1,850)",
-        "3.57% (5,970)",
-        "+0.27 (+0.08 to +0.46)"
+        "3.83% (1,950)",
+        "3.54% (6,269)",
+        "+0.30 (+0.11 to +0.49)"
        ],
        [
         "11–20",
-        "4.59% (1,833)",
-        "4.20% (5,174)",
-        "+0.39 (+0.23 to +0.55)"
+        "4.62% (1,926)",
+        "4.18% (5,426)",
+        "+0.44 (+0.27 to +0.59)"
        ],
        [
         "21–30",
-        "2.43% (1,161)",
-        "2.39% (2,983)",
-        "+0.04 (−0.12 to +0.19)"
+        "2.43% (1,207)",
+        "2.37% (3,119)",
+        "+0.06 (−0.09 to +0.22)"
        ],
        [
         "31–40",
-        "1.32% (225)",
-        "1.34% (802)",
+        "1.30% (234)",
+        "1.34% (838)",
         "too few moves"
        ],
        [
         "41+",
         "1.30% (30)",
-        "1.09% (155)",
+        "1.09% (164)",
         "too few moves"
        ]
       ]
@@ -207,7 +207,7 @@
       ]
      }
     ],
-    "based_on": "253 games lost on time while winning and 1,364 converted",
+    "based_on": "263 games lost on time while winning and 1,394 converted",
     "how_it_was_counted": "Winning game: Win% at least 90 after one of your moves. Lost on time while winning: lost on time without first falling below 50 Win%. Time per move = clock before the move minus clock after it plus the increment, as a share of the starting clock. A stage needs 500 moves on each side and 50 games lost on time. This compares the two kinds of game; it shows where the clock went, not what caused the loss. With 10+ stage comparisons, one may exclude zero by chance.",
     "general_tip": "Give yourself a clock budget for the opening: play the moves you know quickly and keep long thinks for positions that need them."
    },
@@ -227,9 +227,9 @@
       "rows": [
        [
         "Bullet",
-        "3.27% (11,077)",
-        "4.10% (9,744)",
-        "−0.47 (−0.58 to −0.37)"
+        "3.28% (11,572)",
+        "4.10% (10,146)",
+        "−0.48 (−0.57 to −0.37)"
        ],
        [
         "Blitz",
@@ -246,17 +246,17 @@
       ]
      }
     ],
-    "based_on": "45,714 of your moves from move 11 in winning or balanced positions",
+    "based_on": "46,611 of your moves from move 11 in winning or balanced positions",
     "how_it_was_counted": "Winning positions come later in the game, when less clock is left, so the raw averages aren't comparable. The difference compares the two inside each clock band (over 50%, 20-50%, 10-20%, under 10% of the starting clock left), weighted by the winning moves in each band; interval from resampling whole games. Time per move = clock before the move minus clock after it plus the increment, as a share of the starting clock.",
     "general_tip": "Moving faster when you're winning saves clock. Keep it safe: before each move, look at your opponent's checks and captures."
    },
    {
     "id": "long_thinks",
     "title": "Clock: long thinks",
-    "what_was_found": "A long think = one move that used at least 10% of the starting clock. Where they fall, per time control. Games lost on time while winning against games converted: bullet: 4.8 per 100 moves in games lost on time while winning (185 games) vs 4.1 in games converted (608), difference +0.7 (+0.0 to +1.4); blitz: 2.3 per 100 moves in games lost on time while winning (62 games) vs 1.7 in games converted (388), difference +0.6 (−0.0 to +1.5); rapid: too few games lost on time while winning (6).",
+    "what_was_found": "A long think = one move that used at least 10% of the starting clock. Where they fall, per time control. Games lost on time while winning against games converted: bullet: 4.8 per 100 moves in games lost on time while winning (195 games) vs 4.0 in games converted (638), difference +0.8 (+0.2 to +1.4); blitz: 2.3 per 100 moves in games lost on time while winning (62 games) vs 1.7 in games converted (388), difference +0.6 (−0.0 to +1.5); rapid: too few games lost on time while winning (6).",
     "tables": [
      {
-      "title": "Bullet: 2,521 long thinks in 48,355 moves; 1,401 of 1,928 games (73%) had at least one (10% = 6 s in 1+0)",
+      "title": "Bullet: 2,574 long thinks in 50,330 moves; 1,445 of 2,008 games (72%) had at least one (10% = 6 s in 1+0)",
       "head": [
        "Moves",
        "Per 100 moves",
@@ -266,20 +266,20 @@
       "rows": [
        [
         "1–10",
-        "6.8",
-        "1,295",
+        "6.7",
+        "1,315",
         "51%"
        ],
        [
         "11–20",
-        "6.9",
-        "1,161",
+        "6.8",
+        "1,192",
         "46%"
        ],
        [
         "21–30",
         "0.7",
-        "65",
+        "67",
         "3%"
        ],
        [
@@ -379,7 +379,7 @@
       ]
      }
     ],
-    "based_on": "103,052 moves",
+    "based_on": "105,027 moves",
     "how_it_was_counted": "Time per move = clock before the move minus clock after it plus the increment, as a share of the starting clock. Games lost on time used more clock by definition, so the comparison describes those games rather than proving a cause.",
     "general_tip": "Before a long think, look at the clock. If one move would cost a tenth of your time, choose a safe move and move on."
    }
