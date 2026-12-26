@@ -1,0 +1,17 @@
+{
+ "hash": "d8104ecd60d683a0",
+ "date": "2026-12-26",
+ "model": "claude-opus-5-5",
+ "at": 1798292932,
+ "summary": "You played 15 bullet games and won 4, lost 11. Your rating went from 431 to 376, which was also your low for the day. You made 19.2 blunders per 100 moves, against 17.1 in the 28 days before. You had 5 winning games but won only 2 of them, and lost 2 of those on time.",
+ "stands_out": [
+  "In blunders 2, 4, 5 and 6 your move let them take something: your queen in blunders 2 and 6, a bishop in blunders 4 and 5. Most blunders came in moves 11-20 (43.6 per 100) and 21-30 (50.0 per 100).",
+  "Blunder 1 threw away a game at 98 percent: Bxf6 allowed mate in one, Qa8#. In blunder 8, with 1.4 seconds left, you missed Bxe7, taking a rook that nothing defended.",
+  "Losses stacked up in the long sitting of 12 games, with a run of 5 losses. After a loss you won 2 games and lost 7."
+ ],
+ "try_next": [
+  "Before each move in the middlegame, ask what their pieces can take after your move, starting with your queen. Blunders 2 and 6 cost you the queen this way.",
+  "When you are winning, check their checks and mate threats before you move. Blunder 1 allowed Qa8# from a won position.",
+  "After two losses in a row, take a short break before the next game. Today the game after a loss went 2 won, 7 lost."
+ ]
+}
