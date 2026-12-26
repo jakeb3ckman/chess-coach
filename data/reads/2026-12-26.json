@@ -1,17 +1,17 @@
 {
- "hash": "d8104ecd60d683a0",
+ "hash": "67de55e8a445de42",
  "date": "2026-12-26",
  "model": "claude-opus-5-5",
- "at": 1798292932,
- "summary": "You played 15 bullet games and won 4, lost 11. Your rating went from 431 to 376, which was also your low for the day. You made 19.2 blunders per 100 moves, against 17.1 in the 28 days before. You had 5 winning games but won only 2 of them, and lost 2 of those on time.",
+ "at": 1798300025,
+ "summary": "You played 28 bullet games, won 10 and lost 18, and your rating went from 431 to 376. You had a winning position in 13 games but won only 6 of them, 46% against 54% in the 28 days before. Most of your biggest blunders came from winning positions, so the day was decided by wins slipping away rather than by bad starts. Your mistakes rose sharply later in the game, with 80.0 blunders per 100 moves after move 31.",
  "stands_out": [
-  "In blunders 2, 4, 5 and 6 your move let them take something: your queen in blunders 2 and 6, a bishop in blunders 4 and 5. Most blunders came in moves 11-20 (43.6 per 100) and 21-30 (50.0 per 100).",
-  "Blunder 1 threw away a game at 98 percent: Bxf6 allowed mate in one, Qa8#. In blunder 8, with 1.4 seconds left, you missed Bxe7, taking a rook that nothing defended.",
-  "Losses stacked up in the long sitting of 12 games, with a run of 5 losses. After a loss you won 2 games and lost 7."
+  "In blunders 2, 3, 7 and 8, you could have taken a piece that nothing defended. You played a different move instead.",
+  "In blunders 6 and 7, the piece you lost was already attacked before your move, and you moved something else.",
+  "Blunder 1 allowed mate in one (Qa8#) when you were at 98%. Blunders 3 and 4 came in the same game with 6.0 and 5.1 seconds left."
  ],
  "try_next": [
-  "Before each move in the middlegame, ask what their pieces can take after your move, starting with your queen. Blunders 2 and 6 cost you the queen this way.",
-  "When you are winning, check their checks and mate threats before you move. Blunder 1 allowed Qa8# from a won position.",
-  "After two losses in a row, take a short break before the next game. Today the game after a loss went 2 won, 7 lost."
+  "Before each move, take one look for any of their pieces that nothing defends. Four of your biggest blunders missed a free capture like that.",
+  "Before you move, ask if one of your pieces is already attacked. If it is, deal with it first, as in blunders 6 and 7.",
+  "When you are winning, check what checks your opponent has before you move. Blunder 1 threw away a 98% position to a mate in one."
  ]
 }
