@@ -82,18 +82,18 @@
    "2026/12": {
     "etag": "W/\"3d6272142fd64e673cbecbb308088e9f\"",
     "last_modified": "Saturday, 02-Jan-2027 02:44:05 GMT+0000",
-    "fetched_at": "2027-01-02T08:31:33Z",
+    "fetched_at": "2027-01-02T15:52:18Z",
     "complete": false
    },
    "2027/01": {
-    "etag": "W/\"3073fdaf43a6cc16740f717d87a8abd4\"",
-    "last_modified": "Saturday, 02-Jan-2027 08:31:33 GMT+0000",
-    "fetched_at": "2027-01-02T08:31:33Z",
+    "etag": "W/\"0105edfb09420dce70b29def858e63f8\"",
+    "last_modified": "Saturday, 02-Jan-2027 15:52:18 GMT+0000",
+    "fetched_at": "2027-01-02T15:52:18Z",
     "complete": false
    }
   }
  },
  "lichess": {
-  "max_created_at": 1798762961154
+  "max_created_at": 1798889105845
  }
 }
