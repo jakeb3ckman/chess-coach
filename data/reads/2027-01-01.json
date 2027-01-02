@@ -1,17 +1,17 @@
 {
- "hash": "09dea7575365a1ab",
+ "hash": "bf33946378eb0b73",
  "date": "2027-01-01",
  "model": "claude-opus-5-5",
- "at": 1798824723,
- "summary": "In bullet you played 54 games: 26 won, 27 lost, 1 drawn. Your rating went from 432 down to 358 and back to 434. You blundered 20.6 times per 100 moves, up from 17.0 in the 28 days before. You reached 29 winning games but won only 16, and each of your biggest blunders came in a game you were winning.",
+ "at": 1798854324,
+ "summary": "You played 58 bullet games: 27 won, 30 lost, 1 drawn, and your rating went from 432 to 417 after dipping to 358. You made 20.0 blunders per 100 moves, against 17.0 in the 28 days before. You reached 31 winning games but won 17 of them, and all eight of your biggest blunders came from positions where you were at 93 to 98 percent to win. In blitz you went 2 won, 5 lost.",
  "stands_out": [
-  "In blunders 1, 2 and 3 Stockfish would have taken the opponent's queen, which nothing defended. You played a king move instead each time.",
-  "Blunder 1 allowed mate in one (Qg2#). Blunders 2 and 7 allowed a forced mate. All three came when you were winning.",
-  "Most blunders came with little time. Your rate was 34.4 per 100 moves with 20-50% of your clock left and 44.4 under 10%. Blunder 5 came with 4.5 seconds left."
+  "In blunders 1, 2 and 3 you could have taken their queen, which nothing defended, and played a king move instead.",
+  "Blunder 1 allowed mate in one: Qg2#. Blunder 2 allowed a forced mate in 5. Blunder 7 allowed a forced mate in 2.",
+  "You lost your queen in blunder 5 (Qxh7, queen for a pawn) and blunder 8 (their knight takes it on a6)."
  ],
  "try_next": [
-  "Before each move, check whether the opponent's queen can be taken. In blunders 1, 2 and 3 it was there for free and nothing defended it.",
-  "When you are winning and about to move your king, first look at the checks their queen can give. Blunders 1 and 2 both came from king moves that allowed mate.",
-  "Take breaks. One sitting ran 51 games and had a run of 8 losses. After a loss you won 11 and lost 14, so stop for a moment before the next game."
+  "When you are winning, look at what of theirs you can take before you move. Blunders 1, 2 and 3 skipped a free queen.",
+  "Before a king or queen move, check what their queen and knights can do next. Blunders 1, 2, 5 and 8 came from skipping that.",
+  "Take a break after a few losses in a row. Your first sitting ran 51 games and had a run of 8 losses."
  ]
 }
