@@ -80,15 +80,15 @@
     "complete": true
    },
    "2026/12": {
-    "etag": "W/\"9df7b512cd9182551d2e4ff2a0933909\"",
-    "last_modified": "Friday, 01-Jan-2027 10:42:41 GMT+0000",
-    "fetched_at": "2027-01-01T20:31:43Z",
+    "etag": "W/\"3d6272142fd64e673cbecbb308088e9f\"",
+    "last_modified": "Saturday, 02-Jan-2027 01:42:20 GMT+0000",
+    "fetched_at": "2027-01-02T01:42:20Z",
     "complete": false
    },
    "2027/01": {
-    "etag": "W/\"1a0aba814a60afd8d4daf9f4a9b858d5\"",
-    "last_modified": "Friday, 01-Jan-2027 20:31:44 GMT+0000",
-    "fetched_at": "2027-01-01T20:31:44Z",
+    "etag": "W/\"91597a173cfc7290fb4f905a3f194d34\"",
+    "last_modified": "Saturday, 02-Jan-2027 01:42:21 GMT+0000",
+    "fetched_at": "2027-01-02T01:42:21Z",
     "complete": false
    }
   }
